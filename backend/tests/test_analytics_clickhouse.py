@@ -193,7 +193,7 @@ class Harness:
 
     def attributed(self, tenant: str) -> list[dict]:
         return self.rows(
-            f"SELECT * FROM {self.database}.v_request_attributed "  # noqa: S608
+            f"SELECT * FROM {self.database}.v_request_attributed(tenant_id = {{tenant_id:String}}) "  # noqa: S608
             "WHERE tenant_id = {tenant_id:String} ORDER BY ts",
             tenant_id=tenant,
         )

@@ -37,7 +37,7 @@ SELECT
         subject_type != 'agent' AND developer_id NOT IN {excluded:Array(String)}
     ) AS seats,
     count() AS requests
-FROM fact_api_request
+FROM v_fact_billable(tenant_id = {tenant_id:String})
 WHERE tenant_id = {tenant_id:String}
   AND ts >= {start:DateTime}
   AND ts < {end:DateTime}

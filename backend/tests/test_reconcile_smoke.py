@@ -28,7 +28,7 @@ def _stub_runner(monkeypatch, sums: dict[str, int]):
             _original_assert_scoped(sql)
             if "agg_developer_daily" in sql:
                 return [{"sumMerge(cost_usd_derived_micros)": sums["rollup"]}]
-            if "fact_api_request" in sql:
+            if "v_fact_billable" in sql:
                 return [{"sum(cost_usd_derived_micros)": sums["fact"]}]
             raise AssertionError(f"unexpected sql in smoke: {sql[:60]}")
 

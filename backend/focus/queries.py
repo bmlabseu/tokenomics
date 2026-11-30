@@ -73,7 +73,7 @@ def sql(window: Window, *, fmt: str | None = None) -> str:
     return f"""
 SELECT
     {projection(window.virtual_currency)}
-FROM {VIEW}
+FROM {VIEW}(tenant_id = {{tenant_id:String}})
 WHERE tenant_id = {{tenant_id:String}}
   AND charge_day >= {{start:Date}}
   AND charge_day <= {{end:Date}}
@@ -84,7 +84,7 @@ LIMIT {{limit:UInt32}} OFFSET {{offset:UInt32}}{clause}
 
 COUNT_SQL = f"""
 SELECT count() AS rows
-FROM {VIEW}
+FROM {VIEW}(tenant_id = {{tenant_id:String}})
 WHERE tenant_id = {{tenant_id:String}}
   AND charge_day >= {{start:Date}}
   AND charge_day <= {{end:Date}}

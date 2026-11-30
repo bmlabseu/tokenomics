@@ -51,7 +51,7 @@ SELECT
     sumState(output_tokens),
     min(ts),
     max(ts)
-FROM {db}.v_request_attributed
+FROM {db}.v_request_attributed(tenant_id = {{tenant_id:String}})
 WHERE tenant_id = {{tenant_id:String}}
   AND toDate(ts) BETWEEN {{start:Date}} AND {{end:Date}}
   AND pr_number != 0
@@ -71,7 +71,7 @@ SELECT
     sumState(cost_usd_derived_micros),
     sumState(input_tokens),
     sumState(output_tokens)
-FROM {db}.v_request_attributed
+FROM {db}.v_request_attributed(tenant_id = {{tenant_id:String}})
 WHERE tenant_id = {{tenant_id:String}}
   AND toDate(ts) BETWEEN {{start:Date}} AND {{end:Date}}
   AND repo_key != ''
@@ -92,7 +92,7 @@ SELECT
     sumState(if(attribution = 'file_weak', cost_usd_derived_micros, toUInt64(0))),
     sumState(if(attribution IN ('repo_only', 'unattributed'),
                cost_usd_derived_micros, toUInt64(0)))
-FROM {db}.v_request_attributed
+FROM {db}.v_request_attributed(tenant_id = {{tenant_id:String}})
 WHERE tenant_id = {{tenant_id:String}}
   AND toDate(ts) BETWEEN {{start:Date}} AND {{end:Date}}
 GROUP BY tenant_id, day
@@ -120,7 +120,7 @@ SELECT
     uniqIfState(pr_number, pr_number != 0),
     sumState(if(billing_mode = 'subscription', toUInt64(0), cost_usd_derived_micros)),
     sumState(if(billing_mode = 'subscription', cost_usd_derived_micros, toUInt64(0)))
-FROM {db}.v_request_attributed
+FROM {db}.v_request_attributed(tenant_id = {{tenant_id:String}})
 WHERE tenant_id = {{tenant_id:String}}
   AND toDate(ts) BETWEEN {{start:Date}} AND {{end:Date}}
   AND repo_key != ''
@@ -149,7 +149,7 @@ SELECT
     sumState(input_tokens),
     sumState(output_tokens),
     sumState(cache_read_tokens)
-FROM {db}.v_request_attributed
+FROM {db}.v_request_attributed(tenant_id = {{tenant_id:String}})
 WHERE tenant_id = {{tenant_id:String}}
   AND toDate(ts) BETWEEN {{start:Date}} AND {{end:Date}}
   AND pr_number != 0
@@ -198,7 +198,7 @@ SELECT
     uniqState(session_id),
     sumState(if(billing_mode = 'subscription', cost_usd_derived_micros, toUInt64(0))),
     sumState(if(billing_mode = '', cost_usd_derived_micros, toUInt64(0)))
-FROM {db}.fact_api_request FINAL
+FROM {db}.v_fact_billable(tenant_id = {{tenant_id:String}})
 WHERE tenant_id = {{tenant_id:String}}
   AND toDate(ts) BETWEEN {{start:Date}} AND {{end:Date}}
   -- An agent has no developer, and person-side suppression must not have to
@@ -239,7 +239,7 @@ SELECT
     -- for what this does and does not let the sharing engine do honestly.
     sumState(cache_read_tokens),
     sumState(cache_creation_tokens)
-FROM {db}.fact_api_request FINAL
+FROM {db}.v_fact_billable(tenant_id = {{tenant_id:String}})
 WHERE tenant_id = {{tenant_id:String}}
   AND toDate(ts) BETWEEN {{start:Date}} AND {{end:Date}}
   AND subject_type = 'person'
@@ -265,7 +265,7 @@ SELECT
     sumState(input_tokens),
     sumState(output_tokens),
     uniqState(customer)
-FROM {db}.fact_api_request FINAL
+FROM {db}.v_fact_billable(tenant_id = {{tenant_id:String}})
 WHERE tenant_id = {{tenant_id:String}}
   AND toDate(ts) BETWEEN {{start:Date}} AND {{end:Date}}
   AND subject_type = 'agent'
@@ -295,7 +295,7 @@ SELECT
     sumState(cost_usd_derived_micros),
     sumState(input_tokens),
     sumState(output_tokens)
-FROM {db}.fact_api_request FINAL
+FROM {db}.v_fact_billable(tenant_id = {{tenant_id:String}})
 WHERE tenant_id = {{tenant_id:String}}
   AND toDate(ts) BETWEEN {{start:Date}} AND {{end:Date}}
   AND subject_type = 'agent'

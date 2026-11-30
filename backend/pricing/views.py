@@ -41,7 +41,7 @@ for _tool, _provider in PROVIDER_BY_TOOL.items():
 
 _CYCLE_SPEND_SQL = """
 SELECT sum(cost_usd_derived_micros) AS spend
-FROM fact_api_request
+FROM v_fact_billable(tenant_id = {tenant_id:String})
 WHERE tenant_id = {tenant_id:String}
   AND billing_mode = 'subscription'
   AND tool IN {tools:Array(String)}

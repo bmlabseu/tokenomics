@@ -67,7 +67,8 @@ def test_every_request_carries_a_bucket(ch, tenant):
     )
 
     rows = ch.rows(
-        f"SELECT session_id, bucket, is_exact FROM {ch.database}.v_request_bucketed "  # noqa: S608
+        "SELECT session_id, bucket, is_exact "  # noqa: S608
+        f"FROM {ch.database}.v_request_bucketed(tenant_id = {{tenant_id:String}}) "
         "WHERE tenant_id = {tenant_id:String} ORDER BY ts",
         tenant_id=tenant,
     )

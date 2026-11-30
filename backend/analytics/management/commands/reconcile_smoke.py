@@ -72,7 +72,8 @@ class Command(BaseCommand):
                 # (migration 0024/analytics.tasks._DEVELOPER_DAILY), so the
                 # fact side of the comparison must exclude them too, or every
                 # tenant with agent spend drifts here by exactly that amount.
-                "SELECT sum(cost_usd_derived_micros) FROM fact_api_request FINAL "
+                "SELECT sum(cost_usd_derived_micros) "
+                "FROM v_fact_billable(tenant_id = {tenant_id:String}) "
                 "WHERE tenant_id = {tenant_id:String} AND toDate(ts) = {day:Date} "
                 "AND subject_type = 'person'",
             )

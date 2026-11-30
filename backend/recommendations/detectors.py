@@ -407,7 +407,7 @@ FROM (
         any(model)                      AS model,
         sum(output_tokens)               AS output_tokens,
         sum(cost_usd_derived_micros)     AS cost_usd_derived_micros
-    FROM fact_api_request FINAL
+    FROM v_fact_billable(tenant_id = {tenant_id:String})
     WHERE tenant_id = {tenant_id:String}
       AND toDate(ts) BETWEEN {start:Date} AND {end:Date}
       AND subject_type = 'person'

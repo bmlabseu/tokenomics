@@ -102,7 +102,7 @@ SELECT
     cache_creation_tokens,
     tokens_reasoning,
     duration_ms
-FROM fact_api_request FINAL
+FROM v_fact_billable(tenant_id = {tenant_id:String})
 WHERE tenant_id = {tenant_id:String} AND session_id = {session_id:String}
 ORDER BY ts
 """
@@ -423,7 +423,7 @@ SELECT
         + cache_creation_tokens + tokens_reasoning)
                                    AS tokens_total,
     sum(cost_usd_derived_micros)  AS cost_usd_derived_micros
-FROM fact_api_request FINAL
+FROM v_fact_billable(tenant_id = {{tenant_id:String}})
 WHERE tenant_id = {{tenant_id:String}}
   AND toDate(ts) BETWEEN {{since:Date}} AND {{until:Date}}
   {" ".join(clauses)}

@@ -112,7 +112,8 @@ def _fact_cost(tenant_id: str, model: str) -> int:
     from analytics.guard import TenantQuery
 
     rows = TenantQuery(tenant_id).run(
-        "SELECT sum(cost_usd_derived_micros) AS total FROM fact_api_request "
+        "SELECT sum(cost_usd_derived_micros) AS total "
+        "FROM v_fact_billable(tenant_id = {tenant_id:String}) "
         "WHERE tenant_id = {tenant_id:String} AND model = {model:String}",
         {"model": model},
     )

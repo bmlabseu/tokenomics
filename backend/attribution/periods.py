@@ -94,7 +94,7 @@ SELECT
     sum(output_tokens)               AS output_tokens,
     sum(cache_read_tokens)           AS cache_read_tokens,
     sum(cache_creation_tokens)       AS cache_creation_tokens
-FROM {db}.v_request_attributed
+FROM {db}.v_request_attributed(tenant_id = {{tenant_id:String}})
 WHERE tenant_id = {{tenant_id:String}}
   AND toDate(ts) BETWEEN {{start:Date}} AND {{end:Date}}
 GROUP BY bucket, repo_key, pr_number, developer_id, team_id

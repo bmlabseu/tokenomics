@@ -332,7 +332,7 @@ COST_BASIS_COUNTS = """
 SELECT
     cost_basis,
     count() AS requests
-FROM fact_api_request FINAL
+FROM v_fact_billable(tenant_id = {tenant_id:String})
 WHERE tenant_id = {tenant_id:String}
   AND toDate(ts) BETWEEN {start:Date} AND {end:Date}
 GROUP BY cost_basis
@@ -344,7 +344,7 @@ GROUP BY cost_basis
 # some other tenant ever ran has no business appearing on this one's page.
 UNPRICED_MODELS_OBSERVED = """
 SELECT DISTINCT model
-FROM fact_api_request FINAL
+FROM v_fact_billable(tenant_id = {tenant_id:String})
 WHERE tenant_id = {tenant_id:String}
   AND toDate(ts) BETWEEN {start:Date} AND {end:Date}
   AND cost_basis = 'unpriced'
@@ -911,7 +911,7 @@ FROM (
     WHERE tenant_id = {tenant_id:String}
       AND session_id IN (
           SELECT DISTINCT session_id
-          FROM fact_api_request FINAL
+          FROM v_fact_billable(tenant_id = {tenant_id:String})
           WHERE tenant_id = {tenant_id:String}
             AND toDate(ts) BETWEEN {start:Date} AND {end:Date}
             AND subject_type = 'person'
@@ -933,7 +933,7 @@ INNER JOIN (
         WHERE tenant_id = {tenant_id:String}
           AND session_id IN (
               SELECT DISTINCT session_id
-              FROM fact_api_request FINAL
+              FROM v_fact_billable(tenant_id = {tenant_id:String})
               WHERE tenant_id = {tenant_id:String}
                 AND toDate(ts) BETWEEN {start:Date} AND {end:Date}
                 AND subject_type = 'person'
@@ -959,7 +959,7 @@ MODEL_COMPARE_SESSION_MODEL = """
 SELECT session_id, argMax(model, requests) AS model
 FROM (
     SELECT session_id, model, count() AS requests
-    FROM fact_api_request FINAL
+    FROM v_fact_billable(tenant_id = {tenant_id:String})
     WHERE tenant_id = {tenant_id:String}
       AND toDate(ts) BETWEEN {start:Date} AND {end:Date}
       AND subject_type = 'person'
