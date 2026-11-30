@@ -43,7 +43,7 @@ dependencies = [
     "opentelemetry-proto>=1.29",
     "protobuf>=7.35.1",
 
-    "clickhouse-connect>=0.8",
+    "clickhouse-connect>=1.13.0",
     "httpx>=0.28",
     "django-environ>=0.14.0",
 
