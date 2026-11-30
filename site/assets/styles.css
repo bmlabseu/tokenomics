@@ -1576,9 +1576,13 @@ a {
   transition-delay: calc(var(--i, 0) * 120ms);
 }
 
+/* The dash is 1.5 path-lengths, not 1. These outlines are closed paths, and
+ * Chrome leaves the closing segment out of `pathLength`, so a dash of exactly
+ * one length ran out before the last edge and left gaps on the back edges of
+ * every drawn box. A longer dash covers the whole outline once drawn. */
 .js-reveal .sk :is(.sk-t, .sk-l, .sk-r, .sk-bar) {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
+  stroke-dasharray: 1.5;
+  stroke-dashoffset: 1.5;
   fill-opacity: 0;
 }
 
