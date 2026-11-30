@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<!--
+  The read-only profile for a least-privilege analytics user.
+
+  `analytics.guard.TenantQuery` already pins these same ceilings on every
+  connection it opens (readonly=2, max_execution_time, max_result_rows,
+  max_bytes_to_read, max_memory_usage); see that module's own comment: "the
+  read-only ClickHouse user should also have them pinned in a settings
+  profile so the server enforces them independently." Client-side settings
+  are just a request; a caller who found a way to open a connection outside
+  `TenantQuery` (a bug, a future script, `clickhouse-client` used by hand
+  against production) gets none of them unless the server itself refuses to
+  grant more. This file is that independent enforcement.
+
+  This defines the profile only, not the user: the password is a secret, and
+  a file checked into the repository is not where one lives (CLAUDE.md's
+  licence and security posture both rule that out), and `from_env` on a
+  password element would make the ClickHouse container fail to start on
+  every deployment that has not set CLICKHOUSE_READ_PASSWORD, which this
+  feature must not require: it is opt-in, not a new mandatory variable.
+  Create the user once, after first start, with:
+
+      CREATE USER IF NOT EXISTS tokenomics_ro
+          IDENTIFIED BY '<CLICKHOUSE_READ_PASSWORD>'
+          SETTINGS PROFILE 'tokenomics_read';
+
+  See docs/clickhouse-production.md for the full first-start sequence and
+  where CLICKHOUSE_READ_USER/CLICKHOUSE_READ_PASSWORD are read from on the
+  application side (backend/config/settings/base.py, analytics/guard.py).
+
+  The writer (`tokenomics`, from CLICKHOUSE_USER/CLICKHOUSE_PASSWORD, provisioned by
+  the official image's own entrypoint) keeps the stock `default` profile
+  unchanged: it is trusted application code, the OTLP writer, migrations, the
+  rollup rebuild, operating on its own tables rather than a caller-facing
+  query surface, so it needs no additional ceiling here.
+-->
+<clickhouse>
+    <profiles>
+        <tokenomics_read>
+            <readonly>2</readonly>
+            <max_execution_time>30</max_execution_time>
+            <max_result_rows>200000</max_result_rows>
+            <!-- 50 times 1024 cubed -->
+            <max_bytes_to_read>53687091200</max_bytes_to_read>
+            <!-- 8 times 1024 cubed -->
+            <max_memory_usage>8589934592</max_memory_usage>
+        </tokenomics_read>
+    </profiles>
+</clickhouse>

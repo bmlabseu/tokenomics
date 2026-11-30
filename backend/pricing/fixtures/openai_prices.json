@@ -1,0 +1,173 @@
+{
+  "provider": "openai",
+  "source": "https://developers.openai.com/api/docs/pricing retrieved 2026-08-18",
+  "note": [
+    "Verified against the vendor's own published page on 2026-08-18; the URL is",
+    "in `source`. Figures are the standard pay-as-you-go rates.",
+    "Anthropic does not publish per-model effective dates and neither do these",
+    "vendors, so valid_from is a conservative floor rather than a verified",
+    "changeover date. A price change must be added as a new row with its own",
+    "valid_from and a valid_to on this one -- editing a number in place would",
+    "silently restate closed months.",
+    "Models are matched by trailing-* prefix so a dated or suffixed snapshot of a",
+    "known family resolves; patterns are deliberately per-family so an unreleased",
+    "model surfaces as unpriced rather than inheriting a retired rate.",
+    "OpenAI prices a cached input token separately; it maps onto cache_read.",
+    "There is no separate cache-write charge, so no cache_creation row exists",
+    "-- absent is correct here and must not be filled with the input rate.",
+    "gpt-5.5-pro publishes no cached-input rate, so it has no cache_read row."
+  ],
+  "prices": [
+    {
+      "model": "gpt-5.6-sol*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "5",
+        "output": "30",
+        "cache_read": "0.50"
+      }
+    },
+    {
+      "model": "gpt-5.6-terra*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "2",
+        "output": "12",
+        "cache_read": "0.20"
+      }
+    },
+    {
+      "model": "gpt-5.6-luna*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.20",
+        "output": "1.20",
+        "cache_read": "0.02"
+      }
+    },
+    {
+      "model": "gpt-5.5-pro*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "30",
+        "output": "180"
+      }
+    },
+    {
+      "model": "gpt-5.5*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "5",
+        "output": "30",
+        "cache_read": "0.50"
+      }
+    },
+    {
+      "model": "gpt-5.4-mini*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.75",
+        "output": "4.50",
+        "cache_read": "0.075"
+      }
+    },
+    {
+      "model": "gpt-5.4-nano*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.20",
+        "output": "1.25",
+        "cache_read": "0.02"
+      }
+    },
+    {
+      "model": "gpt-5.4*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "2.50",
+        "output": "15",
+        "cache_read": "0.25"
+      }
+    },
+    {
+      "model": "gpt-5.2*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "1.75",
+        "output": "14",
+        "cache_read": "0.175"
+      }
+    },
+    {
+      "model": "gpt-5.1*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "1.25",
+        "output": "10",
+        "cache_read": "0.125"
+      }
+    },
+    {
+      "model": "gpt-5-mini*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.25",
+        "output": "2",
+        "cache_read": "0.025"
+      }
+    },
+    {
+      "model": "gpt-5*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "1.25",
+        "output": "10",
+        "cache_read": "0.125"
+      }
+    },
+    {
+      "model": "gpt-4o-mini*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.15",
+        "output": "0.60",
+        "cache_read": "0.075"
+      }
+    },
+    {
+      "model": "gpt-4o*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "2.50",
+        "output": "10",
+        "cache_read": "1.25"
+      }
+    },
+    {
+      "model": "o3-mini*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "1.10",
+        "output": "4.40",
+        "cache_read": "0.55"
+      }
+    },
+    {
+      "model": "o1*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "15",
+        "output": "60",
+        "cache_read": "7.50"
+      }
+    },
+    {
+      "model": "gpt-3.5-turbo*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.50",
+        "output": "1.50"
+      }
+    }
+  ]
+}

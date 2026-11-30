@@ -1,0 +1,128 @@
+{
+  "provider": "google",
+  "source": "https://ai.google.dev/gemini-api/docs/pricing retrieved 2026-08-18",
+  "note": [
+    "Verified against the vendor's own published page on 2026-08-18; the URL is",
+    "in `source`. Figures are the standard paid-tier rates.",
+    "Vendors do not publish per-model effective dates, so valid_from is a",
+    "conservative floor rather than a verified changeover date. A price change",
+    "must be added as a new row with its own valid_from and a valid_to on this",
+    "one -- editing a number in place would silently restate closed months.",
+    "Models are matched by trailing-* prefix so a dated or suffixed snapshot of a",
+    "known family resolves; patterns are deliberately per-family so an unreleased",
+    "model surfaces as unpriced rather than inheriting a retired rate.",
+    "Rows with variant=gt_200k are Gemini's above-200k-token prompt tier. Only",
+    "the Pro models publish one; the Flash families are single-rate.",
+    "Audio input is priced higher than text on several Flash models. The text",
+    "rate is recorded because that is what a coding agent sends; an audio",
+    "workload would be understated, which is why the note says so rather than",
+    "the number quietly implying otherwise.",
+    "Context caching also carries a per-hour storage charge that is a function",
+    "of time held, not tokens processed, so it has no place in a per-token",
+    "table and is not modelled.",
+    "Gemini 3.7 and 3.6 Flash prices are promotional through 31 December 2026."
+  ],
+  "prices": [
+    {
+      "model": "gemini-3.7-flash*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.75",
+        "output": "3.75",
+        "cache_read": "0.075"
+      }
+    },
+    {
+      "model": "gemini-3.6-flash*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.75",
+        "output": "3.75",
+        "cache_read": "0.075"
+      }
+    },
+    {
+      "model": "gemini-3.5-flash-lite*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.30",
+        "output": "2.50",
+        "cache_read": "0.03"
+      }
+    },
+    {
+      "model": "gemini-3.5-flash*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "1.50",
+        "output": "9",
+        "cache_read": "0.15"
+      }
+    },
+    {
+      "model": "gemini-3.1-flash-lite*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.25",
+        "output": "1.50",
+        "cache_read": "0.025"
+      }
+    },
+    {
+      "model": "gemini-3.1-pro*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "2",
+        "output": "12",
+        "cache_read": "0.20"
+      }
+    },
+    {
+      "model": "gemini-3.1-pro*",
+      "variant": "gt_200k",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "4",
+        "output": "18",
+        "cache_read": "0.20"
+      }
+    },
+    {
+      "model": "gemini-2.5-pro*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "1.25",
+        "output": "10",
+        "cache_read": "0.125"
+      }
+    },
+    {
+      "model": "gemini-2.5-pro*",
+      "variant": "gt_200k",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "2.50",
+        "output": "15",
+        "cache_read": "0.125"
+      }
+    },
+    {
+      "model": "gemini-2.5-flash-lite*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.10",
+        "output": "0.40",
+        "cache_read": "0.01"
+      }
+    },
+    {
+      "model": "gemini-2.5-flash*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.30",
+        "output": "2.50",
+        "cache_read": "0.03"
+      }
+    }
+  ]
+}

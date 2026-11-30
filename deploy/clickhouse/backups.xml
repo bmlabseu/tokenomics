@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!--
+  Native BACKUP/RESTORE needs a disk it is allowed to write to; stock config
+  defines none, so a production server cannot be backed up until this is
+  mounted. Kept separate from dev-config.xml because it applies to every
+  deployment, not only laptops.
+-->
+<clickhouse>
+    <storage_configuration>
+        <disks>
+            <backups>
+                <type>local</type>
+                <path>/backups/clickhouse/</path>
+            </backups>
+        </disks>
+    </storage_configuration>
+    <backups>
+        <allowed_disk>backups</allowed_disk>
+        <allowed_path>/backups/clickhouse/</allowed_path>
+    </backups>
+</clickhouse>

@@ -1,0 +1,44 @@
+{
+  "provider": "deepseek",
+  "source": "https://api-docs.deepseek.com/quick_start/pricing retrieved 2026-08-18",
+  "note": [
+    "Verified against the vendor's own published page on 2026-08-18; the URL is",
+    "in `source`. Figures are the standard pay-as-you-go rates.",
+    "Anthropic does not publish per-model effective dates and neither do these",
+    "vendors, so valid_from is a conservative floor rather than a verified",
+    "changeover date. A price change must be added as a new row with its own",
+    "valid_from and a valid_to on this one -- editing a number in place would",
+    "silently restate closed months.",
+    "Models are matched by trailing-* prefix so a dated or suffixed snapshot of a",
+    "known family resolves; patterns are deliberately per-family so an unreleased",
+    "model surfaces as unpriced rather than inheriting a retired rate.",
+    "DeepSeek splits input into cache hit and cache miss; the miss rate is the",
+    "input row and the hit rate is cache_read. There is no cache-write charge.",
+    "These are the PEAK rates. DeepSeek halves them between 01:00-04:00 and",
+    "06:00-10:00 UTC. That discount is deliberately not modelled: it depends on",
+    "the hour a request was made, and our rollups aggregate a whole UTC day, so",
+    "applying it would need per-request timestamps we do not keep at that grain.",
+    "Peak is therefore the conservative choice -- it can overstate an off-peak",
+    "batch, and the vendor figure is what reconciles it."
+  ],
+  "prices": [
+    {
+      "model": "deepseek-v4-pro*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "1.32",
+        "output": "3.96",
+        "cache_read": "0.044"
+      }
+    },
+    {
+      "model": "deepseek-v4-flash*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.44",
+        "output": "1.32",
+        "cache_read": "0.014"
+      }
+    }
+  ]
+}

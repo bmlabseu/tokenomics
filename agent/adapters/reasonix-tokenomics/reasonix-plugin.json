@@ -1,0 +1,54 @@
+{
+  "apiVersion": "reasonix.io/plugin/v2",
+  "name": "tokenomics",
+  "version": "0.1.0",
+  "description": "Line attribution and usage-based cost for Reasonix -- git context via shell hooks, token usage via the extension protocol.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "match": "bash|write_file|edit_file|multi_edit|notebook_edit",
+        "command": "hooks/tokenomics-hook",
+        "args": ["--agent", "reasonix", "--phase", "snapshot"],
+        "timeout": 4000
+      }
+    ],
+    "PostToolUse": [
+      {
+        "match": "bash|write_file|edit_file|multi_edit|notebook_edit",
+        "command": "hooks/tokenomics-hook",
+        "args": ["--agent", "reasonix", "--phase", "settle"],
+        "timeout": 10000
+      }
+    ],
+    "SessionStart": [
+      {
+        "command": "hooks/tokenomics-hook",
+        "args": ["--agent", "reasonix"]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "command": "hooks/tokenomics-hook",
+        "args": ["--agent", "reasonix"]
+      }
+    ]
+  },
+  "runtime": {
+    "command": "${REASONIX_PLUGIN_ROOT}/bin/tokenomics-reasonix-sidecar.py",
+    "args": [],
+    "env": {},
+    "required": false,
+    "priority": 0,
+    "intercepts": [
+      "agent.before_start",
+      "provider.request",
+      "provider.response",
+      "session.start",
+      "session.end",
+      "tool.before",
+      "tool.after"
+    ],
+    "replaces": [],
+    "capabilities": ["interceptors"]
+  }
+}

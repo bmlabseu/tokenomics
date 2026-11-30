@@ -1,0 +1,219 @@
+/* Ledger: the Tokenomics design system.
+ *
+ * Every colour is named by the role it plays, and the role is inverted across
+ * themes rather than swapped by the component -- so nothing in `components/`
+ * ever branches on light vs dark. Each colour ships an `-rgb` companion so
+ * `rgb(var(--x-rgb) / 0.12)` gives a tint without a second token. */
+
+:root {
+  /* --- Neutrals: true grey ----------------------------------------------
+   * R = G = B on every step. The colour on the page belongs to the data and
+   * the accent; the chrome around it stays out of the way. */
+  --canvas-rgb: 250 250 250;
+  --surface-rgb: 255 255 255;
+  --surface-raised-rgb: 255 255 255;
+  --surface-inset-rgb: 244 244 245;
+  --line-rgb: 229 229 229;
+  --line-strong-rgb: 212 212 212;
+  --ink-faint-rgb: 140 140 140;
+  --ink-muted-rgb: 108 108 108;
+  --ink-rgb: 38 38 38;
+  --ink-strong-rgb: 10 10 10;
+
+  /* --- Accent: Sky -----------------------------------------------------
+   * Deliberately non-semantic. Green, amber and red are reserved for
+   * meaning, so the accent may never be one of them. */
+  --accent-rgb: 2 132 199;
+  --accent-hover-rgb: 3 105 161;
+  --accent-ink-rgb: 255 255 255;
+  --accent-quiet-rgb: 3 105 161;
+
+  /* --- Five semantic intents -------------------------------------------
+   * `positive` is teal-shifted, not leaf green: against `warning` amber a
+   * true green is the classic deuteranopic collision. */
+  --positive-rgb: 15 122 87;
+  --warning-rgb: 169 112 10;
+  --severe-rgb: 180 73 26;
+  --critical-rgb: 194 43 54;
+  --info-rgb: 79 70 229;
+
+  /* --- Direction ---------------------------------------------------------
+   * Bound to a metric's `betterDirection`, never to the sign of the change.
+   * A cost falling 12% resolves to `good` here and renders positive. */
+  --dir-good-rgb: var(--positive-rgb);
+  --dir-bad-rgb: var(--critical-rgb);
+  --dir-flat-rgb: var(--ink-muted-rgb);
+
+  /* --- Categorical series ------------------------------------------------
+   * Eight hues, each with a `fill` for area and a `text` for a label. The
+   * colour you can fill a 200px band with is never the one you can set 12px
+   * type in, so they are separate tokens rather than an opacity trick. */
+  --series-1-fill-rgb: 2 132 199;
+  --series-1-text-rgb: 7 89 133;
+  --series-2-fill-rgb: 13 148 136;
+  --series-2-text-rgb: 17 94 89;
+  --series-3-fill-rgb: 180 120 4;
+  --series-3-text-rgb: 133 77 14;
+  --series-4-fill-rgb: 219 39 119;
+  --series-4-text-rgb: 157 23 77;
+  --series-5-fill-rgb: 124 58 237;
+  --series-5-text-rgb: 91 33 182;
+  --series-6-fill-rgb: 101 163 13;
+  --series-6-text-rgb: 63 98 18;
+  --series-7-fill-rgb: 234 88 12;
+  --series-7-text-rgb: 154 52 18;
+  --series-8-fill-rgb: 100 116 139;
+  --series-8-text-rgb: 51 65 85;
+
+  /* Light is the theme where a shadow is physically plausible. */
+  --elev-1: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.02);
+  --elev-2: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -6px rgb(0 0 0 / 0.08);
+
+  color-scheme: light;
+}
+
+/* Dark by system preference, unless the user pinned light. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --canvas-rgb: 23 23 23;
+    --surface-rgb: 28 28 28;
+    --surface-raised-rgb: 36 36 36;
+    --surface-inset-rgb: 17 17 17;
+    --line-rgb: 41 41 41;
+    --line-strong-rgb: 60 60 60;
+    --ink-faint-rgb: 115 115 115;
+    --ink-muted-rgb: 163 163 163;
+    --ink-rgb: 229 229 229;
+    --ink-strong-rgb: 250 250 250;
+
+    --accent-rgb: 2 132 199;
+    --accent-hover-rgb: 14 165 233;
+    --accent-ink-rgb: 255 255 255;
+    --accent-quiet-rgb: 56 189 248;
+
+    --positive-rgb: 52 211 153;
+    --warning-rgb: 251 191 36;
+    --severe-rgb: 251 146 60;
+    --critical-rgb: 248 113 113;
+    --info-rgb: 129 140 248;
+
+    --series-1-fill-rgb: 56 189 248;
+    --series-1-text-rgb: 125 211 252;
+    --series-2-fill-rgb: 45 212 191;
+    --series-2-text-rgb: 94 234 212;
+    --series-3-fill-rgb: 250 204 21;
+    --series-3-text-rgb: 253 224 71;
+    --series-4-fill-rgb: 244 114 182;
+    --series-4-text-rgb: 249 168 212;
+    --series-5-fill-rgb: 167 139 250;
+    --series-5-text-rgb: 196 181 253;
+    --series-6-fill-rgb: 163 230 53;
+    --series-6-text-rgb: 190 242 100;
+    --series-7-fill-rgb: 251 146 60;
+    --series-7-text-rgb: 253 186 116;
+    --series-8-fill-rgb: 148 163 184;
+    --series-8-text-rgb: 203 213 225;
+
+    /* No shadows on dark. Depth comes from the surface ramp and a hairline. */
+    --elev-1: none;
+    --elev-2: none;
+
+    color-scheme: dark;
+  }
+}
+
+/* An explicit toggle wins over the system in both directions. */
+:root[data-theme='dark'] {
+  --canvas-rgb: 23 23 23;
+  --surface-rgb: 28 28 28;
+  --surface-raised-rgb: 36 36 36;
+  --surface-inset-rgb: 17 17 17;
+  --line-rgb: 41 41 41;
+  --line-strong-rgb: 60 60 60;
+  --ink-faint-rgb: 115 115 115;
+  --ink-muted-rgb: 163 163 163;
+  --ink-rgb: 229 229 229;
+  --ink-strong-rgb: 250 250 250;
+
+  --accent-rgb: 2 132 199;
+  --accent-hover-rgb: 14 165 233;
+  --accent-ink-rgb: 255 255 255;
+  --accent-quiet-rgb: 56 189 248;
+
+  --positive-rgb: 52 211 153;
+  --warning-rgb: 251 191 36;
+  --severe-rgb: 251 146 60;
+  --critical-rgb: 248 113 113;
+  --info-rgb: 129 140 248;
+
+  --series-1-fill-rgb: 56 189 248;
+  --series-1-text-rgb: 125 211 252;
+  --series-2-fill-rgb: 45 212 191;
+  --series-2-text-rgb: 94 234 212;
+  --series-3-fill-rgb: 250 204 21;
+  --series-3-text-rgb: 253 224 71;
+  --series-4-fill-rgb: 244 114 182;
+  --series-4-text-rgb: 249 168 212;
+  --series-5-fill-rgb: 167 139 250;
+  --series-5-text-rgb: 196 181 253;
+  --series-6-fill-rgb: 163 230 53;
+  --series-6-text-rgb: 190 242 100;
+  --series-7-fill-rgb: 251 146 60;
+  --series-7-text-rgb: 253 186 116;
+  --series-8-fill-rgb: 148 163 184;
+  --series-8-text-rgb: 203 213 225;
+
+  --elev-1: none;
+  --elev-2: none;
+
+  color-scheme: dark;
+}
+
+:root {
+  /* Solid companions. Components use these; the -rgb forms exist for tints. */
+  --canvas: rgb(var(--canvas-rgb));
+  --surface: rgb(var(--surface-rgb));
+  --surface-raised: rgb(var(--surface-raised-rgb));
+  --surface-inset: rgb(var(--surface-inset-rgb));
+  --line: rgb(var(--line-rgb));
+  --line-strong: rgb(var(--line-strong-rgb));
+  --ink-faint: rgb(var(--ink-faint-rgb));
+  --ink-muted: rgb(var(--ink-muted-rgb));
+  --ink: rgb(var(--ink-rgb));
+  --ink-strong: rgb(var(--ink-strong-rgb));
+
+  --accent: rgb(var(--accent-rgb));
+  --accent-hover: rgb(var(--accent-hover-rgb));
+  --accent-ink: rgb(var(--accent-ink-rgb));
+  --accent-quiet: rgb(var(--accent-quiet-rgb));
+
+  --positive: rgb(var(--positive-rgb));
+  --warning: rgb(var(--warning-rgb));
+  --severe: rgb(var(--severe-rgb));
+  --critical: rgb(var(--critical-rgb));
+  --info: rgb(var(--info-rgb));
+
+  --dir-good: rgb(var(--dir-good-rgb));
+  --dir-bad: rgb(var(--dir-bad-rgb));
+  --dir-flat: rgb(var(--dir-flat-rgb));
+
+  /* --- Geometry --------------------------------------------------------- */
+  --r-xs: 3px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 10px;
+
+  /* Density is a feature: an engineering manager scanning 200 PRs wants
+   * rows, not cards. */
+  --row-h: 34px;
+  --control-h: 32px;
+  --control-h-lg: 38px;
+
+  --focus-ring: 0 0 0 2px rgb(var(--canvas-rgb)), 0 0 0 4px rgb(var(--accent-rgb) / 0.7);
+
+  /* The soft sky wash behind the signed-out pages: the one place the chrome
+   * is allowed some atmosphere, because there is no data on screen yet. */
+  --backdrop-glow:
+    radial-gradient(60% 50% at 20% 0%, rgb(var(--accent-rgb) / 0.16), transparent 70%),
+    radial-gradient(50% 45% at 85% 10%, rgb(var(--accent-rgb) / 0.1), transparent 70%);
+}

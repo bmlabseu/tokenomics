@@ -1,0 +1,39 @@
+{
+  "$comment": [
+    "Golden fixtures for repository-key normalisation.",
+    "",
+    "Two implementations must agree byte for byte: normalize_repo_key in",
+    "backend/vcs/matching.py and normalize_remote in agent/hooks/cc_context.py.",
+    "They never talk to each other. If they disagree by a trailing slash, a",
+    "session silently fails to join its repository and the product looks broken",
+    "with no error anywhere -- which is why CLAUDE.md names this the highest-risk",
+    "silent failure in the codebase.",
+    "",
+    "Both test suites load this file. Add a case here, not to one suite."
+  ],
+  "cases": [
+    {"url": "git@github.com:acme/billing.git", "key": "github.com/acme/billing", "why": "scp form, the shape git writes by default"},
+    {"url": "git@github.com:acme/billing", "key": "github.com/acme/billing", "why": "scp form without the .git suffix"},
+    {"url": "https://github.com/acme/billing.git", "key": "github.com/acme/billing", "why": "https clone URL"},
+    {"url": "https://github.com/acme/billing", "key": "github.com/acme/billing", "why": "https without suffix"},
+    {"url": "https://github.com/acme/billing/", "key": "github.com/acme/billing", "why": "trailing slash, the classic disagreement"},
+    {"url": "https://github.com/acme/billing.git/", "key": "github.com/acme/billing", "why": "trailing slash after the suffix"},
+    {"url": "ssh://git@github.com/acme/billing.git", "key": "github.com/acme/billing", "why": "explicit ssh scheme"},
+    {"url": "ssh://git@github.com:2222/acme/billing.git", "key": "github.com/acme/billing", "why": "ssh on a non-default port"},
+    {"url": "https://github.com:8443/acme/billing.git", "key": "github.com/acme/billing", "why": "https on a non-default port"},
+    {"url": "git://github.com/acme/billing.git", "key": "github.com/acme/billing", "why": "git protocol"},
+    {"url": "https://user:token@github.com/acme/billing.git", "key": "github.com/acme/billing", "why": "credentials in the URL must not reach the key"},
+    {"url": "git@gitlab.com:acme/platform/team/service.git", "key": "gitlab.com/acme/platform/team/service", "why": "GitLab subgroups are arbitrary depth, so host/owner/name is wrong"},
+    {"url": "https://gitlab.example.com/a/b/c/d/e.git", "key": "gitlab.example.com/a/b/c/d/e", "why": "self-hosted GitLab, five levels"},
+    {"url": "git@github.com:Acme/Billing.git", "key": "github.com/acme/billing", "why": "GitHub paths are case-insensitive; gh repo clone yields one casing and the webhook the other"},
+    {"url": "https://GitHub.com/ACME/Billing", "key": "github.com/acme/billing", "why": "host and path both folded, so both sources agree"},
+    {"url": "git@github.com:acme/Foo-Bar_baz.2.git", "key": "github.com/acme/foo-bar_baz.2", "why": "punctuation in the name survives, case does not"},
+    {"url": "  git@github.com:acme/billing.git  ", "key": "github.com/acme/billing", "why": "surrounding whitespace"},
+    {"url": "git@github.com:acme/foo.git.git", "key": "github.com/acme/foo.git", "why": "a repository literally named foo.git keeps one suffix"},
+    {"url": "", "key": null, "why": "empty"},
+    {"url": "   ", "key": null, "why": "whitespace only"},
+    {"url": "not a url", "key": null, "why": "no host separator"},
+    {"url": "https://github.com", "key": null, "why": "a host with no path is not a repository"},
+    {"url": "https://github.com/", "key": null, "why": "host with an empty path"}
+  ]
+}

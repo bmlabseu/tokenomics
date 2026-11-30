@@ -1,0 +1,164 @@
+# Laptop-sized overlay. Applied by every Makefile target; not applied by a bare
+# `docker compose up`, so a VM deployment from this repo is unaffected.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+#
+# Total ceiling is roughly 2.6 GB across the whole stack, most of it ClickHouse.
+# The datastores are sized for one developer's own telemetry, not for a tenant.
+#
+# This is also where the quickstart's insecure defaults live, on purpose: the
+# base file refuses to start without real secrets, and this overlay is what
+# supplies throwaway ones for a laptop.
+
+name: tokenomics
+
+x-dev-env: &dev-env
+  DJANGO_SETTINGS_MODULE: config.settings.dev
+  DJANGO_SECRET_KEY: dev-only-not-secret
+  DEBUG: "True"
+  DATABASE_URL: postgres://tokenomics:tokenomics@postgres:5432/tokenomics
+  CLICKHOUSE_PASSWORD: tokenomics
+  POSTGRES_PASSWORD: tokenomics
+  # Object storage is optional in production (docs/deployment.md) -- FOCUS
+  # export falls back to a streamed download when it is unset -- but a
+  # laptop is exactly where trying the real upload path costs nothing, so
+  # the quickstart wires MinIO rather than leaving every developer to
+  # discover the fallback is the only thing they can exercise.
+  FOCUS_S3_ENDPOINT: http://minio:9000
+  FOCUS_S3_BUCKET: focus
+  FOCUS_S3_REGION: us-east-1
+  FOCUS_S3_ACCESS_KEY: tokenomics
+  FOCUS_S3_SECRET_KEY: tokenomics12345678
+
+services:
+  postgres:
+    mem_limit: 256m
+    cpus: 1.0
+    environment:
+      POSTGRES_PASSWORD: tokenomics
+    # Durability traded away deliberately: this database is recreated by
+    # `make nuke` and holds nothing that survives a laptop reboot anyway.
+    command: >
+      postgres
+      -c shared_buffers=64MB
+      -c max_connections=50
+      -c fsync=off
+      -c full_page_writes=off
+      -c synchronous_commit=off
+
+  redis:
+    mem_limit: 192m
+    cpus: 0.5
+    # noeviction is kept from the base file: the ingest stream must block rather
+    # than silently drop events we already acknowledged.
+    command: >
+      redis-server
+      --appendonly yes
+      --maxmemory-policy noeviction
+      --maxmemory 128mb
+      --save ""
+
+  clickhouse:
+    # 2g, not 1g. Rebuilding the rollups runs an ASOF join that holds a whole
+    # window's requests and intervals at once, and a two-month demo store did
+    # not fit -- and ClickHouse does not degrade when it runs out, it dies and
+    # takes the container with it. See deploy/clickhouse/dev-config.xml.
+    mem_limit: 2g
+    cpus: 2.0
+    environment:
+      CLICKHOUSE_PASSWORD: tokenomics
+    volumes:
+      - chdata:/var/lib/clickhouse
+      - ./deploy/clickhouse/dev-config.xml:/etc/clickhouse-server/config.d/dev.xml:ro
+      - ./deploy/clickhouse/dev-users.xml:/etc/clickhouse-server/users.d/dev.xml:ro
+      # This service's own `volumes:` list replaces the base file's for
+      # clickhouse rather than merging with it, so the backups disk mount
+      # needs repeating here too.
+      - backups:/backups
+      - ./deploy/clickhouse/backups.xml:/etc/clickhouse-server/config.d/backups.xml:ro
+
+  migrate:
+    mem_limit: 512m
+    environment: *dev-env
+
+  web:
+    mem_limit: 512m
+    cpus: 1.0
+    environment: *dev-env
+    # One worker: four uvicorn workers on a laptop is four copies of the Django
+    # process for a single developer's own telemetry.
+    command: >
+      uvicorn config.asgi:application
+      --host 0.0.0.0 --port 8000
+      --workers 1
+      --proxy-headers --forwarded-allow-ips=*
+    # !override: this compose version merges (appends to) list-valued keys
+    # across files rather than replacing them, so without it the base file's
+    # 127.0.0.1-only binding would stay alongside this one -- and the two
+    # overlap on the same port, which Docker refuses to bind.
+    ports: !override
+      - "8000:8000"
+
+  otlp-writer:
+    mem_limit: 384m
+    cpus: 0.5
+    environment: *dev-env
+
+  otlp-writer-metrics:
+    mem_limit: 384m
+    cpus: 0.5
+    environment: *dev-env
+
+  worker:
+    mem_limit: 512m
+    cpus: 1.0
+    environment: *dev-env
+    command: celery -A config worker -l info -Q default,vcs,identity,backfill --concurrency 2
+
+  beat:
+    mem_limit: 192m
+    cpus: 0.25
+    environment: *dev-env
+
+  frontend:
+    mem_limit: 128m
+    cpus: 0.5
+    ports: !override
+      - "8080:8080"
+
+  # Not in the base compose file at all: object storage is optional in
+  # production, but a laptop is where you want to actually see FOCUS
+  # export's upload path work, not just its no-storage-configured fallback.
+  minio:
+    image: minio/minio:RELEASE.2024-01-16T16-07-38Z
+    mem_limit: 256m
+    cpus: 0.5
+    environment:
+      MINIO_ROOT_USER: tokenomics
+      MINIO_ROOT_PASSWORD: tokenomics12345678
+    command: server /data --console-address ":9090"
+    volumes:
+      - miniodata:/data
+    ports:
+      # 9100 on the host: ClickHouse already publishes its native protocol
+      # on 127.0.0.1:9000, and two binds on one port kill `compose up`.
+      - "127.0.0.1:9100:9000"
+      - "127.0.0.1:9090:9090"
+
+  # One-shot: creates the `focus` bucket FOCUS_S3_BUCKET names above, then
+  # exits. The base minio image ships no `mc` client and no
+  # create-bucket-on-boot option, so this is the standard MinIO pattern for
+  # it rather than a bespoke script.
+  minio-init:
+    image: minio/mc:RELEASE.2024-01-13T08-44-48Z
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 tokenomics tokenomics12345678; do sleep 1; done;
+      mc mb --ignore-existing local/focus;
+      echo 'focus bucket ready';
+      "
+
+volumes:
+  miniodata:

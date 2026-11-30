@@ -1,0 +1,14 @@
+# `web` is its own pnpm project root, so the repo root stays Python-only. In
+# pnpm 11 this file is the settings file, workspace or not.
+
+# Postinstall scripts are opt-in, and an unapproved one fails the install. These
+# two need theirs: esbuild fetches its platform binary, and vue-demi picks the
+# Vue 2 or Vue 3 shim.
+allowBuilds:
+  esbuild: true
+  vue-demi: true
+
+# `make web-test` must run tests, not silently mutate node_modules first. pnpm
+# otherwise runs an implicit install before every `pnpm run`, which turns a test
+# command into a network operation. Install explicitly with `make web-install`.
+verifyDepsBeforeRun: false

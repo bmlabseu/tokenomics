@@ -1,0 +1,18 @@
+# Deny by default: the image needs pyproject.toml and three trees the Dockerfile
+# copies explicitly. Anything else in the context is either local state (.venv,
+# .env, .git) or slows the build for nothing.
+*
+
+!pyproject.toml
+!backend/
+!agent/
+!clickhouse/
+
+# Re-exclude what the two allowed trees drag in.
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.ruff_cache/
+**/.mypy_cache/
+backend/staticfiles/*
+!backend/staticfiles/.gitkeep

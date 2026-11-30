@@ -1,0 +1,52 @@
+name: Feature request
+description: Propose a change before building it.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        `CONTRIBUTING.md` asks for an issue before a non-trivial PR. This is that
+        issue — fifteen minutes here beats a rejected weekend of work.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What can you not do today, and what do you do instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like to happen
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What else you considered
+      description: Including doing nothing.
+
+  - type: dropdown
+    id: boundary
+    attributes:
+      label: Where do you think this belongs
+      description: >
+        The default is the open repository. Commercial features are gated on
+        operational and compliance surface — SSO, audit depth, retention,
+        managed hosting — never on the measurement itself.
+      options:
+        - Open source — it is part of measuring or attributing cost
+        - Operational or compliance surface
+        - Not sure
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: willing
+    attributes:
+      label: Would you implement it
+      options:
+        - label: I am willing to open the PR if this is agreed.

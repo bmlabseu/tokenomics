@@ -1,0 +1,24 @@
+#!/bin/sh
+# Tokenomics's Reasonix hook shim. Reasonix invokes plugin hooks in exec form (no
+# shell), so this file's only job is to locate the shared cc_context.py
+# implementation and hand the event straight to it -- it must never itself
+# decide what a snapshot or settle phase does, or Reasonix would drift from
+# every other agent this hook already supports.
+#
+# Search order: an explicit override, then the layout this plugin ships in
+# inside the Tokenomics repo (agent/adapters/reasonix-tokenomics/hooks -> agent/hooks),
+# then the conventional install path. A missing hook must never fail the
+# developer's tool call, so an unresolved path exits 0 rather than erroring.
+set -eu
+
+if [ -n "${TOKENOMICS_HOOK_PATH:-}" ] && [ -f "${TOKENOMICS_HOOK_PATH:-}" ]; then
+    HOOK="$TOKENOMICS_HOOK_PATH"
+elif [ -f "${REASONIX_PLUGIN_ROOT:-}/../../hooks/cc_context.py" ]; then
+    HOOK="${REASONIX_PLUGIN_ROOT}/../../hooks/cc_context.py"
+elif [ -f "/opt/tokenomics/cc_context.py" ]; then
+    HOOK="/opt/tokenomics/cc_context.py"
+else
+    exit 0
+fi
+
+exec "${TOKENOMICS_PYTHON:-python3}" "$HOOK" "$@"

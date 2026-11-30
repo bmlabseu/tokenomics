@@ -1,0 +1,281 @@
+name: Release
+
+# Triggered only by a human pushing a version tag (docs/releasing.md,
+# `make release`'s own printed instructions) -- nothing in this repository
+# ever runs `git tag` or `git push` on its own, so this workflow only ever
+# starts because a person decided to.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  # Never cancel a release mid-push: a half-pushed multi-arch manifest or a
+  # half-drafted GitHub release is a worse state than making a second tag
+  # push wait for the first to finish.
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHON_VERSION: "3.14"
+  BACKEND_IMAGE: ghcr.io/bmlabseu/tokenomics
+  FRONTEND_IMAGE: ghcr.io/bmlabseu/tokenomics-frontend
+
+jobs:
+  # ---------------------------------------------------------------------
+  # Gates. Deliberately self-contained rather than a `workflow_call` into
+  # ci.yml: ci.yml is a file other work edits concurrently, and a tag push
+  # re-verifying from scratch is the point -- trusting "the commit this tag
+  # points at already went green on main" would mean a release skips
+  # verification the moment someone tags a commit CI never ran against
+  # (a hotfix cherry-pick, a rebase). The per-package coverage ratchets
+  # ci.yml's `test` job enforces are not repeated here: they exist to catch
+  # a *newly* thin package on an incremental change, which is what CI's
+  # per-PR gate is for; a release gate re-running the same suite plus the
+  # global coverage floor is enough defense-in-depth for a tag that, in the
+  # normal case, already passed that ratchet on its way to main.
+  # ---------------------------------------------------------------------
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: ruff check backend agent
+      - run: ruff format --check backend agent
+
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: tokenomics
+          POSTGRES_PASSWORD: tokenomics
+          POSTGRES_DB: tokenomics
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tokenomics"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+      clickhouse:
+        image: clickhouse/clickhouse-server:24.8-alpine
+        env:
+          CLICKHOUSE_DB: tokenomics
+          CLICKHOUSE_USER: tokenomics
+          CLICKHOUSE_PASSWORD: tokenomics
+        ports: ["8123:8123"]
+        options: >-
+          --health-cmd "wget --spider -q http://127.0.0.1:8123/ping"
+          --health-interval 5s --health-timeout 3s --health-retries 20 --health-start-period 30s
+          --ulimit nofile=262144:262144
+
+    env:
+      DATABASE_URL: postgres://tokenomics:tokenomics@localhost:5432/tokenomics_test
+      REDIS_URL: redis://localhost:6379/1
+      CLICKHOUSE_HOST: localhost
+      CLICKHOUSE_PORT: "8123"
+      CLICKHOUSE_USER: tokenomics
+      CLICKHOUSE_PASSWORD: tokenomics
+      CLICKHOUSE_DATABASE: tokenomics
+      DJANGO_SECRET_KEY: release-gate-not-a-real-secret
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]"
+
+      - name: Migrations are complete
+        run: python manage.py makemigrations --check --dry-run
+        working-directory: backend
+
+      - name: ClickHouse schema
+        run: python manage.py ch_migrate
+        working-directory: backend
+
+      - name: Test
+        run: pytest backend/tests -q -m "not agent_container" --cov=backend --cov-fail-under=70
+
+  web-gate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm exec prettier --check src
+      - run: pnpm test
+      - run: pnpm build
+
+  # ---------------------------------------------------------------------
+  # The tag is the only source of truth for what gets released; this job
+  # makes sure it agrees with pyproject.toml before anything is built, let
+  # alone pushed. `make release-check`/`make release` already enforce this
+  # locally, but the workflow re-checks rather than trusting that whoever
+  # pushed the tag ran them.
+  # ---------------------------------------------------------------------
+  version:
+    needs: [lint, test, web-gate]
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: v
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pyver=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          if [ "$tag" != "$pyver" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match pyproject.toml version $pyver"
+            exit 1
+          fi
+          echo "version=$pyver" >> "$GITHUB_OUTPUT"
+
+  build-backend:
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # cosign keyless signing exchanges this for a short-lived cert
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-qemu-action@1f40c72289eff860ee54a304f1438e3cff362e0a # v4.3.0
+      - uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the backend image
+        id: build
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.BACKEND_IMAGE }}:${{ needs.version.outputs.tag }}
+            ${{ env.BACKEND_IMAGE }}:latest
+          # buildx's own SBOM generation, not a separate anchore/sbom-action
+          # scan: it runs inside the same build (no second pull of the image
+          # to scan) and attaches as an OCI referrer on the manifest this
+          # step already pushes, so `docker buildx imagetools inspect` shows
+          # it with no extra step to keep in sync with the image it describes.
+          sbom: true
+          provenance: true
+          cache-from: type=gha,scope=release-backend
+          cache-to: type=gha,mode=max,scope=release-backend
+
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Sign the pushed image (keyless)
+        # Keyless: the signature is tied to this workflow's OIDC identity and
+        # recorded in the public Rekor log, so verifying it needs no key this
+        # repository would otherwise have to store and rotate.
+        run: cosign sign --yes "${{ env.BACKEND_IMAGE }}@${{ steps.build.outputs.digest }}"
+
+  build-frontend:
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-qemu-action@1f40c72289eff860ee54a304f1438e3cff362e0a # v4.3.0
+      - uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the frontend image
+        id: build
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        with:
+          context: ./web
+          file: web/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.FRONTEND_IMAGE }}:${{ needs.version.outputs.tag }}
+            ${{ env.FRONTEND_IMAGE }}:latest
+          sbom: true
+          provenance: true
+          cache-from: type=gha,scope=release-frontend
+          cache-to: type=gha,mode=max,scope=release-frontend
+
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Sign the pushed image (keyless)
+        run: cosign sign --yes "${{ env.FRONTEND_IMAGE }}@${{ steps.build.outputs.digest }}"
+
+  release:
+    needs: [version, build-backend, build-frontend]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to create the draft release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Render docker-compose.release.yml pinned to this tag
+        run: python3 scripts/make-release-compose.py "${{ needs.version.outputs.tag }}"
+
+      - name: Extract this version's CHANGELOG section
+        run: |
+          version="${{ needs.version.outputs.version }}"
+          awk -v ver="$version" '
+            $0 ~ ("^## \\[" ver "\\]") { flag=1; print; next }
+            flag && /^## \[/ { flag=0 }
+            flag { print }
+          ' CHANGELOG.md > changelog-excerpt.md
+          if [ ! -s changelog-excerpt.md ]; then
+            echo "::error::CHANGELOG.md has no '## [$version]' section -- run make release first"
+            exit 1
+          fi
+          cat changelog-excerpt.md
+
+      - name: Create a draft GitHub release
+        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        with:
+          tag_name: ${{ needs.version.outputs.tag }}
+          name: ${{ needs.version.outputs.tag }}
+          # Draft, always: image push and signing already happened by this
+          # point, but the release notes and the attached compose file are
+          # exactly the two things worth a human's eyes before this becomes
+          # the public "Latest" release -- see docs/releasing.md.
+          draft: true
+          body_path: changelog-excerpt.md
+          generate_release_notes: true
+          files: docker-compose.release.yml

@@ -1,0 +1,39 @@
+{
+  "provider": "anthropic",
+  "source": "https://claude.com/pricing retrieved 2026-08-18",
+  "note": [
+    "Monthly list prices per seat, billed monthly. Annual billing is cheaper and",
+    "is deliberately not modelled: telemetry cannot tell which a customer is on,",
+    "and guessing the cheaper one would overstate every saving.",
+    "max_20x and enterprise have no row because Anthropic does not publish a",
+    "price for either. A plan with no row is reported as unpriced rather than",
+    "free -- a missing seat cost would inflate the saving instead of admitting",
+    "it is unknown -- so a 20x or enterprise customer must set a tenant rate.",
+    "The tier cannot be detected. /v1/organizations/users returns id, added_at,",
+    "email, name and org role and no plan field; the Claude Code usage report",
+    "reports subscription_type as team or enterprise only; and a personal Max",
+    "seat is not in an organisation at all. It is declared, in DeveloperPlan."
+  ],
+  "seats": [
+    {
+      "plan": "pro",
+      "usd_per_month": "20",
+      "valid_from": "2025-01-01"
+    },
+    {
+      "plan": "max_5x",
+      "usd_per_month": "100",
+      "valid_from": "2025-01-01"
+    },
+    {
+      "plan": "team",
+      "usd_per_month": "25",
+      "valid_from": "2025-01-01"
+    },
+    {
+      "plan": "team_premium",
+      "usd_per_month": "125",
+      "valid_from": "2025-01-01"
+    }
+  ]
+}

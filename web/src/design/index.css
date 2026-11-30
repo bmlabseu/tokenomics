@@ -1,0 +1,159 @@
+@import './tokens.css';
+@import './typography.css';
+@import 'tailwindcss';
+
+/* `inline` substitutes the value rather than aliasing the theme variable, which
+ * is what lets one Tailwind class follow the light/dark token swap at runtime. */
+@theme inline {
+  --color-canvas: rgb(var(--canvas-rgb));
+  --color-surface: rgb(var(--surface-rgb));
+  --color-raised: rgb(var(--surface-raised-rgb));
+  --color-inset: rgb(var(--surface-inset-rgb));
+  --color-line: rgb(var(--line-rgb));
+  --color-line-strong: rgb(var(--line-strong-rgb));
+  --color-faint: rgb(var(--ink-faint-rgb));
+  --color-muted: rgb(var(--ink-muted-rgb));
+  --color-ink: rgb(var(--ink-rgb));
+  --color-strong: rgb(var(--ink-strong-rgb));
+
+  --color-accent: rgb(var(--accent-rgb));
+  --color-accent-hover: rgb(var(--accent-hover-rgb));
+  --color-accent-ink: rgb(var(--accent-ink-rgb));
+  --color-accent-quiet: rgb(var(--accent-quiet-rgb));
+
+  --color-positive: rgb(var(--positive-rgb));
+  --color-warning: rgb(var(--warning-rgb));
+  --color-severe: rgb(var(--severe-rgb));
+  --color-critical: rgb(var(--critical-rgb));
+  --color-info: rgb(var(--info-rgb));
+
+  --font-sans: var(--ff-sans);
+  --font-mono: var(--ff-mono);
+  --font-display: var(--ff-display);
+
+  --radius-xs: var(--r-xs);
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+
+  --text-xs: var(--fs-xs);
+  --text-sm: var(--fs-sm);
+  --text-base: var(--fs-base);
+  --text-md: var(--fs-md);
+  --text-lg: var(--fs-lg);
+  --text-xl: var(--fs-xl);
+  --text-2xl: var(--fs-2xl);
+  --text-3xl: var(--fs-3xl);
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+
+  html {
+    background: var(--canvas);
+  }
+
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--ff-sans);
+    font-size: var(--fs-base);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    /* Inter's default figures are proportional. Currency in a right-aligned
+     * column visibly jitters between refetches without this. */
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'cv11', 'ss03';
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: var(--ink-strong);
+    font-weight: 560;
+    letter-spacing: -0.011em;
+  }
+
+  h1 {
+    font-family: var(--ff-display);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background: rgb(var(--accent-rgb) / 0.28);
+  }
+
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+    border-radius: var(--r-sm);
+  }
+
+  /* Firefox and WebKit both need the track colours stated to avoid a
+   * light scrollbar on a dark canvas. */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--line-strong);
+    border: 3px solid var(--canvas);
+    border-radius: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--canvas);
+  }
+}
+
+@layer components {
+  /* Numeric cells. Applied by class rather than inherited so a stray text
+   * column never picks up tabular spacing it does not want. */
+  /* Tabular numerals, nothing else. Headline figures want digits that do not
+   * jitter as they update, but they are read left to right like the label
+   * above them -- only a column of numbers wants the right edge. */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+    white-space: nowrap;
+  }
+
+  /* A cell in a column of figures: tabular, and aligned on the right so the
+   * decimal points line up. */
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .mono {
+    font-family: var(--ff-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The inferred-attribution marking. Lives on the number itself because
+   * numbers get screenshotted without the badge that qualified them. */
+  .marked-inferred {
+    text-decoration: underline dotted 1px;
+    text-underline-offset: 3px;
+    text-decoration-color: rgb(var(--ink-muted-rgb) / 0.75);
+  }
+
+  .marked-unattributed {
+    text-decoration: underline dotted 1px;
+    text-underline-offset: 3px;
+    text-decoration-color: rgb(var(--severe-rgb) / 0.85);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

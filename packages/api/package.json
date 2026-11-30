@@ -1,0 +1,36 @@
+{
+  "name": "@tokenomics/api",
+  "version": "0.1.0",
+  "description": "Typed TypeScript client for the Tokenomics API, generated from schema.yaml.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tokenomics-org/tokenomics",
+    "directory": "packages/api"
+  },
+  "scripts": {
+    "generate": "openapi-typescript ../../schema.yaml -o src/schema.gen.ts && node scripts/add-spdx-header.mjs src/schema.gen.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepublishOnly": "npm run generate && npm run build"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.7.2"
+  },
+  "packageManager": "pnpm@11.21.0"
+}

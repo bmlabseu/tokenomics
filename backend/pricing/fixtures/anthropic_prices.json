@@ -1,0 +1,275 @@
+{
+  "provider": "anthropic",
+  "source": "https://platform.claude.com/docs/en/about-claude/pricing retrieved 2026-08-17",
+  "note": [
+    "Figures are the published standard API rates, verified 2026-08-17.",
+    "Rows with speed=fast are the fast-mode research-preview rates for Opus 5 and",
+    "Opus 4.8 ($10 input / $50 output); their cache rows are derived from the fast",
+    "input rate using the documented caching multipliers (1.25x 5-minute write, 2x",
+    "1-hour write, 0.1x read), because Anthropic publishes fast mode as base rates",
+    "only and states the caching multipliers apply on top. Fast mode is not",
+    "available with the Batch API.",
+    "Batch (-50%) and the us data-residency multiplier (1.1x) are modifiers rather",
+    "than rate tables and live in pricing.lookup: they scale every model uniformly,",
+    "so a row per combination would be an unverifiable explosion.",
+    "The 1M context window bills at standard rates on 4.6 and later, so there is",
+    "deliberately no long-context variant here.",
+    "reasoning is the extended-thinking rate: Anthropic bills thinking tokens at the",
+    "standard output rate, so the two are equal here rather than assumed equal.",
+    "cache_creation is the 5-minute write rate (1.25x input) and cache_creation_1h",
+    "the 1-hour rate (2x input); Claude Code reports a single undifferentiated",
+    "cacheCreation figure, so a cost derived from it is a floor.",
+    "Anthropic does not publish per-model price effective dates, so valid_from is a",
+    "conservative floor rather than a verified changeover date. A future price",
+    "change must be added as a new row with its own valid_from and a valid_to on",
+    "this one -- editing these numbers in place would silently restate closed months.",
+    "Models are matched by trailing-* prefix so a dated snapshot of a known family",
+    "resolves. Patterns are deliberately per-family: a broad claude-opus-4* would",
+    "price an unreleased model at a retired rate instead of surfacing it as unpriced."
+  ],
+  "prices": [
+    {
+      "model": "claude-fable-5*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "10",
+        "output": "50",
+        "reasoning": "50",
+        "cache_creation": "12.50",
+        "cache_creation_1h": "20",
+        "cache_read": "1"
+      }
+    },
+    {
+      "model": "claude-mythos-5*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "10",
+        "output": "50",
+        "reasoning": "50",
+        "cache_creation": "12.50",
+        "cache_creation_1h": "20",
+        "cache_read": "1"
+      }
+    },
+    {
+      "model": "claude-opus-5*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "5",
+        "output": "25",
+        "reasoning": "25",
+        "cache_creation": "6.25",
+        "cache_creation_1h": "10",
+        "cache_read": "0.50"
+      }
+    },
+    {
+      "model": "claude-opus-4-8*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "5",
+        "output": "25",
+        "reasoning": "25",
+        "cache_creation": "6.25",
+        "cache_creation_1h": "10",
+        "cache_read": "0.50"
+      }
+    },
+    {
+      "model": "claude-opus-4-7*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "5",
+        "output": "25",
+        "reasoning": "25",
+        "cache_creation": "6.25",
+        "cache_creation_1h": "10",
+        "cache_read": "0.50"
+      }
+    },
+    {
+      "model": "claude-opus-4-6*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "5",
+        "output": "25",
+        "reasoning": "25",
+        "cache_creation": "6.25",
+        "cache_creation_1h": "10",
+        "cache_read": "0.50"
+      }
+    },
+    {
+      "model": "claude-opus-4-5*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "5",
+        "output": "25",
+        "reasoning": "25",
+        "cache_creation": "6.25",
+        "cache_creation_1h": "10",
+        "cache_read": "0.50"
+      }
+    },
+    {
+      "model": "claude-opus-4-1*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "15",
+        "output": "75",
+        "reasoning": "75",
+        "cache_creation": "18.75",
+        "cache_creation_1h": "30",
+        "cache_read": "1.50"
+      }
+    },
+    {
+      "model": "claude-opus-4-0*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "15",
+        "output": "75",
+        "reasoning": "75",
+        "cache_creation": "18.75",
+        "cache_creation_1h": "30",
+        "cache_read": "1.50"
+      }
+    },
+    {
+      "model": "claude-opus-4-2025*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "15",
+        "output": "75",
+        "reasoning": "75",
+        "cache_creation": "18.75",
+        "cache_creation_1h": "30",
+        "cache_read": "1.50"
+      }
+    },
+    {
+      "model": "claude-sonnet-5*",
+      "valid_from": "2025-01-01",
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing retrieved 2026-08-17; the launch rate was introductory through 2026-08-31 and is now standard, so there is no scheduled step to 3/15",
+      "usd_per_million_tokens": {
+        "input": "2",
+        "output": "10",
+        "reasoning": "10",
+        "cache_creation": "2.50",
+        "cache_creation_1h": "4",
+        "cache_read": "0.20"
+      }
+    },
+    {
+      "model": "claude-sonnet-4-6*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "3",
+        "output": "15",
+        "reasoning": "15",
+        "cache_creation": "3.75",
+        "cache_creation_1h": "6",
+        "cache_read": "0.30"
+      }
+    },
+    {
+      "model": "claude-sonnet-4-5*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "3",
+        "output": "15",
+        "reasoning": "15",
+        "cache_creation": "3.75",
+        "cache_creation_1h": "6",
+        "cache_read": "0.30"
+      }
+    },
+    {
+      "model": "claude-sonnet-4-0*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "3",
+        "output": "15",
+        "reasoning": "15",
+        "cache_creation": "3.75",
+        "cache_creation_1h": "6",
+        "cache_read": "0.30"
+      }
+    },
+    {
+      "model": "claude-sonnet-4-2025*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "3",
+        "output": "15",
+        "reasoning": "15",
+        "cache_creation": "3.75",
+        "cache_creation_1h": "6",
+        "cache_read": "0.30"
+      }
+    },
+    {
+      "model": "claude-haiku-4-5*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "1",
+        "output": "5",
+        "reasoning": "5",
+        "cache_creation": "1.25",
+        "cache_creation_1h": "2",
+        "cache_read": "0.10"
+      }
+    },
+    {
+      "model": "claude-haiku-3-5*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.80",
+        "output": "4",
+        "reasoning": "4",
+        "cache_creation": "1",
+        "cache_creation_1h": "1.60",
+        "cache_read": "0.08"
+      }
+    },
+    {
+      "model": "claude-3-5-haiku*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.80",
+        "output": "4",
+        "reasoning": "4",
+        "cache_creation": "1",
+        "cache_creation_1h": "1.60",
+        "cache_read": "0.08"
+      }
+    },
+    {
+      "model": "claude-opus-5*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "10",
+        "output": "50",
+        "reasoning": "50",
+        "cache_creation": "12.50",
+        "cache_creation_1h": "20",
+        "cache_read": "1"
+      },
+      "variant": "fast"
+    },
+    {
+      "model": "claude-opus-4-8*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "10",
+        "output": "50",
+        "reasoning": "50",
+        "cache_creation": "12.50",
+        "cache_creation_1h": "20",
+        "cache_read": "1"
+      },
+      "variant": "fast"
+    }
+  ]
+}

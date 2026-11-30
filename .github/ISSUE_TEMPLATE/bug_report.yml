@@ -1,0 +1,73 @@
+name: Bug report
+description: Something behaves differently from what it claims.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A wrong number is a bug even when nothing errored — that is the failure
+        mode this project is most worried about. If a figure looks off, say what
+        you expected it to be and how you worked that out.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Include the exact number, response body or error if there is one.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected instead
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: Smallest sequence that shows it. `make demo` is a fine starting point.
+      placeholder: |
+        1. make up && make migrate && make ch-migrate && make demo
+        2. GET /api/v1/orgs/demo/overview
+        3. cost_usd is 0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part
+      options:
+        - agent (the hook on developer machines)
+        - backend — OTLP receiver / ingest
+        - backend — attribution
+        - backend — analytics API
+        - clickhouse schema / migrations
+        - web (the SPA)
+        - deployment (Docker, Compose, CI)
+        - not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: How you are running it, and versions.
+      placeholder: |
+        Tokenomics: commit sha / release
+        Deployment: docker compose on macOS 15 / Kubernetes / bare
+        Agent: Claude Code 2.x
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: no-content
+    attributes:
+      label: Before you paste logs
+      options:
+        - label: I checked that what I am pasting contains no prompt text, source code or credentials.
+          required: true

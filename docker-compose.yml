@@ -1,0 +1,341 @@
+# Three infrastructure dependencies, five application processes, one migration
+# job. Runs on a laptop, on one Hetzner VM, or on an EC2 box without changes --
+# everything is configured by environment variable and nothing here is
+# cloud-specific.
+#
+# `docker compose up -d` works on a fresh clone with no .env file. Copy
+# .env.example to .env when you need the GitHub App or connector credentials;
+# every value below defers to it.
+
+name: tokenomics
+
+# This is the supported VM deployment (README: "a supported deployment, not a
+# fallback"), and it refuses to start without real secrets -- a bare
+# `docker compose up` here is a stranger's first run, so it must fail closed
+# rather than boot with a signing key anyone can read from GitHub. The
+# quickstart's throwaway values live in docker-compose.dev.yml, applied by
+# every Makefile target (`make stack` etc). TLS is terminated in front of
+# `frontend`; this file does not do it.
+x-app-env: &app-env
+  DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.prod}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY (python -c 'import secrets; print(secrets.token_urlsafe(50))') or run 'make stack' for the laptop overlay}
+  DEBUG: ${DEBUG:-False}
+  DATABASE_URL: ${DATABASE_URL:-postgres://tokenomics:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD or run 'make stack'}@postgres:5432/tokenomics}
+  REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+  CLICKHOUSE_HOST: ${CLICKHOUSE_HOST:-clickhouse}
+  CLICKHOUSE_PORT: ${CLICKHOUSE_PORT:-8123}
+  CLICKHOUSE_USER: ${CLICKHOUSE_USER:-tokenomics}
+  CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD or run 'make stack'}
+  CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE:-tokenomics}
+  # A least-privilege read user (docs/clickhouse-production.md), optional and
+  # with no default here: unset means analytics.guard falls back to the
+  # writer credential above, which is what every deployment does until it
+  # runs that doc's provisioning step.
+  CLICKHOUSE_READ_USER: ${CLICKHOUSE_READ_USER:-}
+  CLICKHOUSE_READ_PASSWORD: ${CLICKHOUSE_READ_PASSWORD:-}
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
+  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  # Code-host connections (docs/code-hosts.md). Optional, unlike the guards
+  # above: a fresh install with no GitHub App or GitLab application configured
+  # must still boot and serve everything else, and the settings-level check in
+  # `config/settings/base.py` (not this file) is what refuses to start on a
+  # half-configured pair of GITHUB_APP_PRIVATE_KEY* variables.
+  GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+  GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-}
+  GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
+  # The base64 form is what an operator should actually set: a PEM's real
+  # newlines do not survive a compose `environment:` value or a `.env` line
+  # intact, and this is the one encoding that needs no escaping either way.
+  GITHUB_APP_PRIVATE_KEY_B64: ${GITHUB_APP_PRIVATE_KEY_B64:-}
+  GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
+  GITLAB_OAUTH_CLIENT_ID: ${GITLAB_OAUTH_CLIENT_ID:-}
+  GITLAB_OAUTH_CLIENT_SECRET: ${GITLAB_OAUTH_CLIENT_SECRET:-}
+
+x-app: &app
+  build: {context: ., dockerfile: Dockerfile}
+  # Optional: a fresh clone has no .env, and compose refuses to start on a
+  # missing env_file unless told it is optional.
+  env_file:
+    - path: .env
+      required: false
+  environment: *app-env
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: tokenomics
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD or run 'make stack'}
+      POSTGRES_DB: tokenomics
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Shared with clickhouse below so a single stamp directory holds both
+      # stores' output -- scripts/backup.sh and scripts/restore.sh depend on
+      # that pairing to treat one stamp as one point-in-time backup.
+      - backups:/backups
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tokenomics"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    # Redis holds the ingest buffer between the receiver and the ClickHouse
+    # writer. appendonly means a restart does not drop a backlog that laptops
+    # have already been told we accepted.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8-alpine
+    environment:
+      CLICKHOUSE_DB: tokenomics
+      CLICKHOUSE_USER: tokenomics
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD or run 'make stack'}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    volumes:
+      - chdata:/var/lib/clickhouse
+      - backups:/backups
+      # Stock config defines no disk native BACKUP/RESTORE is allowed to write
+      # to; see deploy/clickhouse/backups.xml.
+      - ./deploy/clickhouse/backups.xml:/etc/clickhouse-server/config.d/backups.xml:ro
+      # The `tokenomics_read` profile a least-privilege `tokenomics_ro` user can be
+      # created against; see deploy/clickhouse/prod-users.xml and
+      # docs/clickhouse-production.md for the CREATE USER step this does not
+      # do on its own (the file defines no user, so mounting it unconditionally
+      # here is safe for every deployment, including ones that never
+      # provision CLICKHOUSE_READ_USER/CLICKHOUSE_READ_PASSWORD at all).
+      - ./deploy/clickhouse/prod-users.xml:/etc/clickhouse-server/users.d/prod.xml:ro
+    ports:
+      - "127.0.0.1:8123:8123"
+      - "127.0.0.1:9000:9000"
+    ulimits:
+      nofile: {soft: 262144, hard: 262144}
+    healthcheck:
+      # 127.0.0.1, not localhost: the container has no IPv6, so the server binds
+      # 0.0.0.0 only, while `localhost` resolves to ::1 first and is refused.
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:8123/ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      # A cold volume runs the image's user/database bootstrap first, which is
+      # slower than 20 intervals on a laptop.
+      start_period: 60s
+
+  migrate:
+    <<: *app
+    # The image HEALTHCHECK probes the API; this process serves no HTTP.
+    healthcheck: {disable: true}
+    # Runs to completion before anything serves, applying Postgres then
+    # ClickHouse. The two are tracked independently, so "migrated" means both.
+    command: ["migrate"]
+    restart: "no"
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      clickhouse: {condition: service_healthy}
+
+  web:
+    <<: *app
+    # ASGI, not WSGI: the OTLP receiver views are async, and under WSGI each
+    # export would hold a worker for a full Redis round trip.
+    command: >
+      uvicorn config.asgi:application
+      --host 0.0.0.0 --port 8000
+      --workers ${WEB_WORKERS:-4}
+      --proxy-headers --forwarded-allow-ips=*
+    # Set only here, not on `x-app-env`: this is the one process that forks
+    # multiple workers (uvicorn `--workers`), so it is the one process whose
+    # Counter/Gauge/Histogram objects need prometheus_client's multiprocess
+    # merge. The writers, worker and beat are one process each -- giving them
+    # this variable would make their own `/metrics` (or, for the writers,
+    # `start_http_server`) look for files no MultiProcessCollector ever reads.
+    environment:
+      <<: *app-env
+      PROMETHEUS_MULTIPROC_DIR: /tmp/tokenomics-prom
+    ports:
+      - "127.0.0.1:8000:8000"
+    # Read-only, and only here: `backup_verify` reads a backup's MANIFEST
+    # during a restore drill. Not on the `x-app` anchor -- that would mount it
+    # into the writers and worker too, which have no reason to read it.
+    volumes:
+      - backups:/backups:ro
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      clickhouse: {condition: service_healthy}
+    restart: unless-stopped
+
+  frontend:
+    build: {context: ./web, dockerfile: Dockerfile}
+    # Named `frontend` because `web` is the Django process above, which this
+    # proxies to by that service name.
+    #
+    # nginx serves the bundle and proxies /api, /accounts, /admin and /static to
+    # the API, so the SPA and the API share an origin. That is load-bearing: the
+    # session cookie is SameSite=Lax and CSRF is checked against the origin, so
+    # splitting them across hostnames would mean CORS with credentials instead.
+    environment:
+      API_UPSTREAM: http://web:8000
+      NGINX_PORT: "8080"
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on: [web]
+    restart: unless-stopped
+
+  otlp-writer:
+    <<: *app
+    # The image HEALTHCHECK probes the API; this process serves no HTTP.
+    healthcheck: {disable: true}
+    # Drains the ingest stream in large batches. Scaled independently of web:
+    # the receiver optimises for latency, this optimises for insert size.
+    # `--consumer` is omitted: it defaults to the container hostname, which
+    # Docker already makes unique per replica under `--scale otlp-writer=N`.
+    # A shared literal default here (as `${OTLP_WRITER_CONSUMER:-writer-1}`
+    # used to be) let every replica claim the same consumer identity, and
+    # XAUTOCLAIM would then hand one process the entries another was holding
+    # mid-batch -- both would insert them. Override with a `command:` entry
+    # in a compose override file if a deployment needs a specific name.
+    command: python manage.py otlp_writer --stream events
+    # Scrape port, loopback-only like every other port in this file. Each
+    # writer is its own container, so there is no collision between this and
+    # otlp-writer-metrics' own 9101 below -- the host-side numbers differ
+    # instead.
+    ports:
+      - "127.0.0.1:9101:9101"
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      clickhouse: {condition: service_healthy}
+    restart: unless-stopped
+
+  # A second writer, because the two streams are drained independently and one
+  # process handles one stream. Without this the receiver accepts metrics, the
+  # queue grows forever and metric_raw stays empty -- with no error anywhere,
+  # because nothing is failing. It is the only path Claude Code's token and cost
+  # figures arrive on, so omitting it empties the dashboard.
+  otlp-writer-metrics:
+    <<: *app
+    healthcheck: {disable: true}
+    # See otlp-writer's comment: `--consumer` defaults to the container
+    # hostname, which is already unique per replica.
+    command: python manage.py otlp_writer --stream metrics
+    # See otlp-writer's comment. 9102 on the host, 9101 in the container --
+    # the writer binary always listens on WRITER_METRICS_PORT (9101 by
+    # default) regardless of which stream it drains.
+    ports:
+      - "127.0.0.1:9102:9101"
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      clickhouse: {condition: service_healthy}
+    restart: unless-stopped
+
+  worker:
+    <<: *app
+    # The image HEALTHCHECK probes the API; this process serves no HTTP.
+    healthcheck: {disable: true}
+    command: celery -A config worker -l info -Q default,vcs,identity,backfill --concurrency 4
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    restart: unless-stopped
+
+  beat:
+    <<: *app
+    # The image HEALTHCHECK probes the API; this process serves no HTTP.
+    healthcheck: {disable: true}
+    command: celery -A config beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    restart: unless-stopped
+
+  # Scheduled backups, opt-in via `docker compose --profile ops up -d` -- a
+  # laptop bringing up the base stack should not silently start writing dumps
+  # to disk. Two services, not one: `pg_dump` and `clickhouse-client` live in
+  # different vendor images, and neither the app image nor a bare-Docker-in-
+  # Docker sidecar is worth the dependency for this. Each loop mirrors the
+  # matching step in scripts/backup.sh -- keep the two in sync if either
+  # changes, and see docs/operations.md for why the on-demand path
+  # (`make backup`, one shared stamp) is what the restore drill verifies,
+  # while these two independent loops are for unattended off-host scheduling.
+  backup-postgres:
+    image: postgres:17-alpine
+    profiles: ["ops"]
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD or run 'make stack'}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      - backups:/backups
+    depends_on:
+      postgres: {condition: service_healthy}
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -euo pipefail
+        while true; do
+          stamp=$$(date -u +%Y%m%dT%H%M%SZ)
+          dir=/backups/$$stamp
+          mkdir -p "$$dir"
+          pg_dump -h postgres -U tokenomics -Fc -f "$$dir/postgres.dump" tokenomics
+          echo "backup-postgres OK $$stamp"
+          # Retention lives here, not in backup-clickhouse: both containers
+          # share the one backups volume, so pruning twice would race.
+          ls -1d /backups/*/ 2>/dev/null | sort | head -n -"$$BACKUP_KEEP" | xargs -r rm -rf
+          sleep 86400
+        done
+    restart: unless-stopped
+
+  backup-clickhouse:
+    image: clickhouse/clickhouse-server:24.8-alpine
+    profiles: ["ops"]
+    environment:
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD or run 'make stack'}
+      CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE:-tokenomics}
+      # Passed through so an operator can point the native BACKUP at S3
+      # instead of the local disk; empty means "use the backups disk" below.
+      # Never echoed.
+      BACKUP_S3_URL: ${BACKUP_S3_URL:-}
+      BACKUP_S3_ACCESS_KEY: ${BACKUP_S3_ACCESS_KEY:-}
+      BACKUP_S3_SECRET_KEY: ${BACKUP_S3_SECRET_KEY:-}
+    depends_on:
+      clickhouse: {condition: service_healthy}
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -euo pipefail
+        while true; do
+          stamp=$$(date -u +%Y%m%dT%H%M%SZ)
+          if [ -n "$$BACKUP_S3_URL" ]; then
+            dest="S3('$$BACKUP_S3_URL/$$stamp/', '$$BACKUP_S3_ACCESS_KEY', '$$BACKUP_S3_SECRET_KEY')"
+          else
+            dest="Disk('backups', '$$stamp/')"
+          fi
+          clickhouse-client --host clickhouse --user tokenomics --password "$$CLICKHOUSE_PASSWORD" \
+            -q "BACKUP DATABASE $$CLICKHOUSE_DATABASE TO $$dest SETTINGS compression_method='zstd'"
+          echo "backup-clickhouse OK $$stamp"
+          sleep 86400
+        done
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  chdata:
+  backups:

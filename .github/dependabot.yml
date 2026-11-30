@@ -1,0 +1,63 @@
+# web/'s toolchain majors are coupled and land as separate PRs (see the npm
+# ecosystem's groups below); take them one batch per PR, each gated by
+# `make web-check`, in this order because later batches build on earlier ones
+# staying green: lint-tooling -> build-test-tooling -> vue-runtime -> charts.
+#
+# build-test-tooling's typescript/vue-tsc pair is stuck as of the eslint 10 /
+# vite 8 / vitest 4 batch landing: vue-tsc 3.3.11 (latest) still
+# `require.resolve`s `typescript/lib/tsc`, a subpath TypeScript 7.0's package
+# exports map no longer defines, so `vue-tsc --build` throws
+# ERR_PACKAGE_PATH_NOT_EXPORTED before it type-checks anything. Do not accept
+# a Dependabot PR for this group that bumps typescript past 6.x until vue-tsc
+# publishes a release that resolves against TypeScript 7's new layout.
+version: 2
+
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # One PR per ecosystem-ish cluster: dev tooling churns weekly and is not
+      # worth a review each, runtime deps are.
+      dev-tooling:
+        patterns: ["ruff", "mypy", "pytest*", "*-stubs", "types-*", "testcontainers", "factory-boy"]
+      django:
+        patterns: ["django", "django-*", "djangorestframework*", "drf-*"]
+    labels: [dependencies]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns: ["*"]
+    labels: [dependencies, ci]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    labels: [dependencies]
+
+  - package-ecosystem: npm            # Dependabot's name for the npm registry; it reads pnpm-lock.yaml
+    directory: /web
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # Coupled majors move together or not at all: typescript <-> vue-tsc <->
+      # typescript-eslint, and vite <-> vitest <-> @vitejs/plugin-vue. Grouping
+      # keeps a half-upgraded toolchain from ever reaching a PR.
+      lint-tooling:
+        patterns: ["eslint*", "@eslint/*", "typescript-eslint", "prettier*", "eslint-config-*", "eslint-plugin-*", "globals"]
+      build-test-tooling:
+        patterns: ["vite", "vitest", "@vitejs/*", "vue-tsc", "typescript", "happy-dom", "@types/*"]
+      vue-runtime:
+        patterns: ["vue", "vue-router", "pinia", "@tanstack/*", "reka-ui"]
+      charts:
+        patterns: ["echarts", "vue-echarts"]
+    labels: [dependencies, web]

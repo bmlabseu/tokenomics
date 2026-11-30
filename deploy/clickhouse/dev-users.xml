@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+  Per-query ceilings for local dev. Deliberately lower than the read profile the
+  application sets on its own connections: if a query only fails under the
+  tighter local limit, you want to find that out on a laptop.
+
+  No async_insert here, though it looks tempting for a box this small. The writer
+  already batches, so the only inserts it would coalesce are the one-row ones a
+  test suite makes, and wait_for_async_insert turns each of those into a stall
+  worth hundreds of times the insert itself.
+-->
+<clickhouse>
+    <profiles>
+        <default>
+            <!-- Deliberately well under max_server_memory_usage: a single
+                 runaway query should fail on its own limit rather than starve
+                 the merges and background tasks around it. -->
+            <max_memory_usage>1200000000</max_memory_usage>
+            <max_threads>4</max_threads>
+            <max_execution_time>30</max_execution_time>
+        </default>
+    </profiles>
+</clickhouse>

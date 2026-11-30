@@ -1,0 +1,77 @@
+<?xml version="1.0"?>
+<!--
+  Laptop-sized ClickHouse. Stock defaults assume a dedicated server and will
+  reserve multiple gigabytes of cache before a single row is inserted.
+
+  The system log tables matter more than the caches here: metric_log and
+  asynchronous_metric_log write on a 1 to 7.5 second timer forever, which on a
+  dev box is most of the disk churn and background merge load, for data nobody
+  reads.
+
+  Two things are deliberately NOT set, both of which look like obvious wins:
+
+    max_thread_pool_size  Lowering it wedges the server. It is a ceiling, not a
+                          preallocation, so the stock value costs nothing while
+                          idle; capping it at 128 starves the internal
+                          subsystems, and every query then blocks forever
+                          waiting for a thread while /ping still answers, so the
+                          container looks healthy.
+
+    async_insert          See dev-users.xml.
+
+  XML forbids a double hyphen inside a comment, and ClickHouse refuses to start
+  on a config it cannot parse. `make ch-config-check` catches that before docker
+  does.
+-->
+<clickhouse>
+    <!-- 1.6GB of the container's 2g. Raised from 800MB, which a two-month
+         demo store could not be rolled up inside: the join spilled past it and
+         the server was OOM killed rather than the query failing. -->
+    <max_server_memory_usage>1600000000</max_server_memory_usage>
+    <mark_cache_size>268435456</mark_cache_size>
+    <uncompressed_cache_size>134217728</uncompressed_cache_size>
+    <compiled_expression_cache_size>33554432</compiled_expression_cache_size>
+
+    <background_pool_size>4</background_pool_size>
+    <background_schedule_pool_size>4</background_schedule_pool_size>
+    <background_common_pool_size>4</background_common_pool_size>
+    <background_merges_mutations_concurrency_ratio>2</background_merges_mutations_concurrency_ratio>
+    <max_concurrent_queries>16</max_concurrent_queries>
+
+    <!--
+      These are reserve counts, and ClickHouse refuses to start if the mutation
+      reserve exceeds background_pool_size times the ratio above. The defaults
+      (20 and 8) assume a pool an order of magnitude larger than the one set
+      here. Retention runs as mutations, so this is not optional.
+    -->
+    <merge_tree>
+        <number_of_free_entries_in_pool_to_execute_mutation>2</number_of_free_entries_in_pool_to_execute_mutation>
+        <number_of_free_entries_in_pool_to_lower_max_size_of_merge>2</number_of_free_entries_in_pool_to_lower_max_size_of_merge>
+        <number_of_free_entries_in_pool_to_execute_optimize_entire_partition>2</number_of_free_entries_in_pool_to_execute_optimize_entire_partition>
+        <!-- No dev dataset justifies a merge that reads more than this. -->
+        <max_bytes_to_merge_at_max_space_in_pool>1073741824</max_bytes_to_merge_at_max_space_in_pool>
+    </merge_tree>
+
+    <!-- Kept: it is how you debug a slow dashboard locally. Capped by TTL. -->
+    <query_log>
+        <database>system</database>
+        <table>query_log</table>
+        <ttl>event_date + INTERVAL 3 DAY DELETE</ttl>
+        <flush_interval_milliseconds>7500</flush_interval_milliseconds>
+    </query_log>
+
+    <metric_log remove="remove"/>
+    <asynchronous_metric_log remove="remove"/>
+    <trace_log remove="remove"/>
+    <session_log remove="remove"/>
+    <part_log remove="remove"/>
+    <text_log remove="remove"/>
+    <query_views_log remove="remove"/>
+    <processors_profile_log remove="remove"/>
+
+    <!--
+      Deliberately no <logger> override. Any of them replaces the console
+      appender the docker image sets up, and `docker compose logs clickhouse`
+      then shows nothing at all, including the startup failures you need it for.
+    -->
+</clickhouse>

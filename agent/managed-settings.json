@@ -1,0 +1,126 @@
+{
+  "$comment": [
+    "Deployed by the customer's IT team; developers cannot override it.",
+    "  macOS   /Library/Application Support/ClaudeCode/managed-settings.d/10-tokenomics.json",
+    "  Linux   /etc/claude-code/managed-settings.d/10-tokenomics.json",
+    "  Windows C:\\Program Files\\ClaudeCode\\managed-settings.json, or GPO",
+    "Prefer the drop-in directory so this does not collide with the customer's",
+    "own policy fragments. Teams/Enterprise can push the same JSON from the",
+    "claude.ai admin console instead, with no MDM at all."
+  ],
+  "env": {
+    "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+    "OTEL_METRICS_EXPORTER": "otlp",
+    "OTEL_LOGS_EXPORTER": "otlp",
+    "$comment_protocol": "http/protobuf, not gRPC: corporate proxies break HTTP/2 far more often, and setting this here strips any per-signal protocol a developer set locally.",
+    "OTEL_EXPORTER_OTLP_PROTOCOL": "http/protobuf",
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "https://app.example.com",
+    "OTEL_EXPORTER_OTLP_HEADERS": "Authorization=Bearer REPLACE_WITH_TENANT_INGEST_KEY",
+    "$comment_intervals": "Sets our inbound request rate: 1000 devs is ~200 req/s at the 5s default, ~50 at 20s. Nothing needs sub-minute freshness.",
+    "OTEL_METRIC_EXPORT_INTERVAL": "30000",
+    "OTEL_LOGS_EXPORT_INTERVAL": "20000",
+    "$comment_cardinality": "session.id is the join key to the git-context stream and must stay on.",
+    "OTEL_METRICS_INCLUDE_SESSION_ID": "true",
+    "OTEL_METRICS_INCLUDE_VERSION": "true",
+    "OTEL_METRICS_INCLUDE_ENTRYPOINT": "true",
+    "OTEL_METRICS_INCLUDE_ACCOUNT_UUID": "true",
+    "$comment_privacy": "Deliberately unset: OTEL_LOG_USER_PROMPTS, OTEL_LOG_ASSISTANT_RESPONSES, OTEL_LOG_TOOL_CONTENT, OTEL_LOG_RAW_API_BODIES. They turn the pipeline into a store of source and prompts for insight the product does not need. OTEL_LOG_TOOL_DETAILS is the judgement call: better per-module attribution, but shell commands can contain secrets.",
+    "TOKENOMICS_ENDPOINT": "https://app.example.com",
+    "TOKENOMICS_TOKEN": "REPLACE_WITH_TENANT_INGEST_KEY",
+    "TOKENOMICS_HASH_PATHS": "0",
+    "$comment_repo_scope": "Which repositories are collected at all. Developers use one machine for company work and their own projects, and this key does not stop at the office door. Left unset here, the hook collects everything until the backend tells it otherwise -- the live policy rides the ingest response and overrides these, so these are the bootstrap answer for a machine that has never reached us. Setting TOKENOMICS_REPO_ALLOW is worthwhile anyway: it is what makes the filter correct on day one, before any pull request webhook has told us which remotes are yours.",
+    "TOKENOMICS_REPO_ALLOW": "github.com/REPLACE_WITH_ORG/*",
+    "TOKENOMICS_COLLECT_LOCAL_REPOS": "0",
+    "TOKENOMICS_COLLECT_UNKNOWN_REPOS": "0",
+    "$comment_team": "Resource attributes become labels on every datapoint. No spaces, commas or equals signs. Do not put tenant identity here -- it is derived from the ingest key and anything the client claims is overwritten.",
+    "OTEL_RESOURCE_ATTRIBUTES": "department=engineering,team.id=REPLACE_WITH_TEAM,cost_center=REPLACE_WITH_CC"
+  },
+  "$comment_hooks": "Ships via our plugin marketplace so ${CLAUDE_PLUGIN_ROOT} resolves and hook fixes auto-update. The paths below are the MDM fallback.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "/opt/tokenomics/cc_context.py"
+            ],
+            "timeout": 10,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "/opt/tokenomics/cc_context.py"
+            ],
+            "timeout": 10,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "CwdChanged": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "/opt/tokenomics/cc_context.py"
+            ],
+            "timeout": 10,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "$comment": "Edit tools give per-file attribution; Bash catches HEAD moving on commit or branch switch.",
+        "matcher": "Edit|Write|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "/opt/tokenomics/cc_context.py"
+            ],
+            "timeout": 10,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "$comment": "Only used for line attribution: it snapshots which lines already differ from HEAD so the PostToolUse pair can isolate the agent's edit. Inert unless TOKENOMICS_LINE_ATTRIBUTION=1.",
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "/opt/tokenomics/cc_context.py"
+            ],
+            "timeout": 10,
+            "async": true
+          }
+        ]
+      }
+    ]
+  },
+  "$comment_attribution": "Marks commits and PRs Claude Code creates, giving us an independent check against inferred attribution. Opt-in per customer.",
+  "attribution": {
+    "commit": "Assisted-by: Claude Code",
+    "pr": "Assisted-by: Claude Code"
+  },
+  "allowManagedHooksOnly": false
+}

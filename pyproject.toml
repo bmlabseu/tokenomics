@@ -1,0 +1,205 @@
+[build-system]
+requires = ["setuptools>=84.0.0"]
+build-backend = "setuptools.build_meta"
+
+# This is a deployed application, not a distributable library. The build backend
+# exists only so `pip install -e .` resolves the dependency list; there is
+# nothing to package, and `backend/` reaches sys.path via pytest's pythonpath
+# and via manage.py at runtime.
+# The Django apps under backend/ ARE the installable surface: the commercial
+# overlay (and any future plugin) consumes core as a pip dependency and
+# imports `plugins`, `features`, `accounts`, `billing`, ... top-level. Without
+# this, `pip install tokenomics` produced metadata and entry points but no code, and
+# every consumer had to bolt backend/ onto PYTHONPATH by hand. The app's own
+# runtime is unaffected -- manage.py and pytest still add backend/ themselves.
+[tool.setuptools.packages.find]
+where = ["backend"]
+exclude = ["tests*", "staticfiles*"]
+
+[project]
+name = "tokenomics"
+version = "0.1.0"
+description = "Per-developer, per-repository and per-pull-request insight into AI coding agent usage"
+requires-python = ">=3.14"
+
+dependencies = [
+    "django>=5.1,<6.1",
+    "djangorestframework>=3.18.0",
+    "drf-spectacular>=0.30.0",
+    "psycopg[binary]>=3.2",
+    # Capped, and the cap is not ours: kombu -- which celery[redis] pulls in --
+    # requires redis<6.5, so asking for anything newer here makes the whole
+    # dependency set unsatisfiable and every install fails at resolution rather
+    # than at runtime. Dependabot cannot see a transitive cap and will keep
+    # proposing redis 8; the bound is written down so the answer is in the file
+    # rather than in a closed pull request. Lift it when kombu does.
+    "redis>=5.2,<6.5",
+    "hiredis>=3.4.1",
+    "celery[redis]>=5.6.3",
+    "django-celery-beat>=2.9.0",
+
+    # OTLP receiver. opentelemetry-proto brings the generated protobuf modules;
+    # we decode with them directly rather than running a collector.
+    "opentelemetry-proto>=1.29",
+    "protobuf>=7.35.1",
+
+    "clickhouse-connect>=0.8",
+    "httpx>=0.28",
+    "django-environ>=0.14.0",
+
+    # Auth. allauth covers password, ~100 social providers and SAML behind one
+    # session-producing flow, which is what makes identifier-first login with
+    # home-realm discovery a configuration rather than a second auth system.
+    "django-allauth[socialaccount,mfa]>=65.19.1",
+
+    # Secrets at rest: the GitHub App private key, webhook secrets, connector
+    # and notification-target credentials, customer Anthropic admin keys.
+    # `connectors.secrets` wraps `cryptography.fernet.MultiFernet` directly --
+    # `django-cryptography-django5` (a Django field wrapper over the same
+    # library) was in this list but grep -rn "django_cryptography" backend/
+    # returns nothing: nothing in the codebase imports it, only `cryptography`
+    # itself, which every one of these dependencies already needs. Removed
+    # rather than kept "just in case" -- an unused dependency is still a
+    # supply-chain surface and a `pip-audit` finding nobody can act on.
+    "cryptography>=44.0",
+
+    "uvicorn[standard]>=0.34",
+    "gunicorn>=26.1.0",
+    "whitenoise>=6.8",
+
+    # Operators alert on queue depth and writer lag; without a scrape surface
+    # the only signal is a log line nobody is tailing. Pull-based and
+    # dependency-free, which is why it is this and not an OTel SDK.
+    "prometheus-client>=0.21",
+]
+
+[project.optional-dependencies]
+sentry = [
+    # Optional: set SENTRY_DSN to ship ERROR records and unhandled exceptions.
+    # Not a hard dependency because self-hosters may not want a third-party
+    # error sink, and the metrics above carry the failure counts either way.
+    "sentry-sdk[django,celery]>=2.20",
+]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-django>=4.14",
+    "pytest-cov>=7.1",
+    "pytest-asyncio>=1.4",
+    "factory-boy>=3.3.3",
+    # Mocking ClickHouse gives false confidence about FINAL, ASOF joins and
+    # AggregateFunction states -- which is exactly where the bugs are.
+    #
+    # Capped below 4.14 for the same reason redis is: from 4.14 the redis extra
+    # requires redis>=7, which kombu forbids. The two bounds move together.
+    "testcontainers[clickhouse,postgres,redis]>=4.9,<4.14",
+    "ruff>=0.16.4",
+    "mypy>=2.3.1",
+    # CI's dependency-audit job: known-CVE scanning against this project's
+    # resolved dependency set, non-blocking (continue-on-error) for its first
+    # release per that job's own comment.
+    "pip-audit>=2.9.0",
+    "django-stubs[compatible-mypy]>=6.1.0",
+    "djangorestframework-stubs>=3.18.0",
+    "types-protobuf>=7.35.1.20260822",
+]
+
+[tool.ruff]
+line-length = 100
+# Not py314: the formatter's PEP 758 modernisation (dropping parens around
+# multi-exception `except` clauses) is valid only under a real 3.14
+# interpreter, and this repo's dev tooling has not universally moved yet --
+# raise this once it has. requires-python above is the CI/Docker floor;
+# this lags it deliberately. Fourteen files were identified as affected.
+target-version = "py313"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "C4", "DJ", "S", "RUF"]
+ignore = [
+    "S101",    # assert is fine in tests and in the tenant-scoping guard
+    "N818",    # our exception names read better without an Error suffix
+    "RUF012",  # Django Meta/class attrs are lists by convention, not mutable state
+    "DJ008",   # most models here are join or fact rows where __str__ adds nothing
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S105", "S106", "S107"]
+# Builds a real git repository: the whole point is to assert against git's own
+# behaviour rather than a mock of it.
+"backend/tests/test_multi_agent_hook.py" = ["S105", "S106", "S107", "S603", "S607"]
+"backend/tests/test_hook_git_lock.py" = ["S603", "S607"]
+"backend/tests/test_hook_git_safe_directory.py" = ["S603", "S607"]
+# The hook shells out to git and posts to an operator-configured endpoint. Both
+# are the point of the file, not accidents.
+"agent/hooks/*" = ["S603", "S607", "S310"]
+# Same shape as the hook: stdlib urllib to an operator-configured
+# TOKENOMICS_ENDPOINT, never a user-supplied URL.
+"agent/readers/*" = ["S310"]
+# The Reasonix and Kimi CLI sidecars are the same kind of program as the
+# hook: stdlib urllib to an operator-configured endpoint, never a
+# user-supplied URL.
+"agent/adapters/reasonix-tokenomics/bin/*" = ["S310"]
+"agent/adapters/kimi-cli-tokenomics/bin/*" = ["S310"]
+# Drives the sidecar as a subprocess and points it at deliberately absent
+# paths to prove it degrades rather than fails.
+"backend/tests/test_reasonix_sidecar.py" = ["S603", "S108"]
+# Spawns a fresh interpreter on purpose: the registry bug it guards is invisible
+# inside a process that already imported a provider module.
+"backend/tests/test_connector_registry.py" = ["S603"]
+# Settings modules are star-imported by design, and env parsing reads dynamic keys.
+"backend/config/settings/*" = ["F403", "F405"]
+# Builds SQL from a fixed column list and an allowlisted ClickHouse output
+# format. Tenant, dates and paging are bound parameters, and TenantQuery
+# refuses any statement that does not scope itself.
+"backend/focus/queries.py" = ["S608"]
+# session_list interpolates only its own optional AND clauses, built from a
+# fixed set of literal strings (never a caller-supplied value); every actual
+# value -- tenant, dates, developer_id, repo_key, limit -- is a TenantQuery
+# bound parameter.
+"backend/analytics/sessions.py" = ["S608"]
+# Builds and runs real vendor CLI images (subprocess-free: testcontainers
+# drives the Docker socket), and the fake LLM/backend doubles bind
+# 0.0.0.0:0 -- a fixed loopback address would collide across parallel runs.
+# Both are the point of this suite, not accidents. S608: the ClickHouse
+# fact-table queries interpolate only the throwaway per-test database name
+# from the `ch` harness fixture, never a caller-supplied value; every real
+# parameter is bound through `ch.rows`'s `{name:Type}` placeholders.
+"backend/tests/agent_e2e/*" = ["S104", "S108", "S310", "S603", "S607", "S608"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["accounts", "analytics", "attribution", "audit", "billing", "common", "config", "connectors", "identity", "ingest", "notifications", "onboarding", "otlp", "pricing", "quota", "recommendations", "tenants", "vcs"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+pythonpath = ["backend"]
+# `-m "not agent_container"` keeps a bare `pytest`/`make test` from building and
+# running real vendor CLI containers: an explicit `-m agent_container` on the
+# command line (see backend/tests/agent_e2e/conftest.py's docstring, and the
+# CI job that passes it) overrides this default rather than combining with it
+# -- pytest keeps only the last `-m`, and addopts is processed before the
+# command line's own flags.
+addopts = "--strict-markers --tb=short -m \"not agent_container\""
+markers = [
+    "clickhouse: requires a real ClickHouse instance (testcontainers)",
+    "agent_container: builds and runs a real coding-agent container (Docker)",
+]
+
+[tool.coverage.run]
+source = ["backend"]
+omit = ["backend/*/migrations/*", "backend/tests/*", "backend/manage.py", "backend/config/*"]
+
+[tool.coverage.report]
+skip_covered = false
+show_missing = true
+# Per-package floors are enforced by the CI step; this keeps the report
+# readable and excludes what is not ours to cover.
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+exclude = ["migrations"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings.dev"

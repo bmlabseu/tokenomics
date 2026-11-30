@@ -1,0 +1,6159 @@
+openapi: 3.0.3
+info:
+  title: Tokenomics API
+  version: 1.0.0
+paths:
+  /api/v1/auth/login:
+    post:
+      operationId: auth_login_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/v1/auth/logout:
+    post:
+      operationId: auth_logout_create
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/mfa:
+    get:
+      operationId: auth_mfa_retrieve
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaStatus'
+          description: ''
+  /api/v1/auth/mfa/totp/activate:
+    post:
+      operationId: auth_mfa_totp_activate_create
+      description: |-
+        Two calls, one endpoint: without a code, issue a provisioning secret;
+        with a code, confirm it and persist the authenticator.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TotpActivateRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TotpActivateRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TotpActivateRequestRequest'
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TotpProvisioning'
+          description: ''
+  /api/v1/auth/mfa/totp/deactivate:
+    post:
+      operationId: auth_mfa_totp_deactivate_create
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TotpProvisioning'
+          description: ''
+  /api/v1/auth/mfa/verify:
+    post:
+      operationId: auth_mfa_verify_create
+      description: 'Completes a login `LoginView` parked at `{"mfa_required": true}`.'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaVerifyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MfaVerifyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MfaVerifyRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/v1/auth/password/change:
+    post:
+      operationId: auth_password_change_create
+      description: |-
+        Changing a password revokes every other session on the account --
+        the whole point of a password change after a suspected leak is that a
+        session opened with the old, compromised one stops working.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/realm:
+    post:
+      operationId: auth_realm_create
+      description: |-
+        How should this address authenticate?
+
+        Deliberately says nothing about whether the account exists -- only how the
+        *domain* is configured. Answering "no such user" here would turn the login
+        page into a membership oracle for any organisation using the product.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RealmRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RealmRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RealmRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RealmResponse'
+          description: ''
+  /api/v1/auth/sessions:
+    get:
+      operationId: auth_sessions_retrieve
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSessionList'
+          description: ''
+  /api/v1/auth/sessions/{session_id}:
+    delete:
+      operationId: auth_sessions_destroy
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/signup:
+    post:
+      operationId: auth_signup_create
+      description: |-
+        Create an account and its first organisation in one step.
+
+        Logs the person in immediately -- gating the product on a click through an
+        inbox is the surest way to lose someone mid-signup -- and sends a
+        verification email as a separate, non-blocking step. `email_verified_at`
+        is on the record for whatever later needs to require it; nothing does yet.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SignupRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SignupRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignupResponse'
+          description: ''
+  /api/v1/auth/verify-email:
+    post:
+      operationId: auth_verify_email_create
+      description: Confirm an address from the link sent at signup. Idempotent.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyEmailRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VerifyEmailRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VerifyEmailRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifyEmailResponse'
+          description: ''
+  /api/v1/ingest/quota:
+    post:
+      operationId: ingest_quota_create
+      tags:
+      - ingest
+      security:
+      - ingestKey: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/ingest/session-context:
+    post:
+      operationId: ingest_session_context_create
+      tags:
+      - ingest
+      security:
+      - ingestKey: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/invitations/accept:
+    post:
+      operationId: invitations_accept_create
+      description: Redeem an invitation token for the signed-in user.
+      tags:
+      - invitations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptInvitationRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AcceptInvitationRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AcceptInvitationRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptInvitationResponse'
+          description: ''
+  /api/v1/me:
+    get:
+      operationId: me_retrieve
+      description: 'The SPA''s bootstrap payload: who, where, and what is switched
+        on.'
+      tags:
+      - me
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeResponse'
+          description: ''
+    post:
+      operationId: me_create
+      description: |-
+        Switch the active tenant. The slug is validated against memberships,
+        so it selects a view rather than granting one.
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SwitchTenantRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SwitchTenantRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SwitchTenantRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeResponse'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/agents:
+    get:
+      operationId: orgs_agents_retrieve
+      description: |-
+        Production-agent spend: the other subject in `docs/subject-model.md`.
+
+        No `min_group_size` in this response and no policy-suppressed state, on
+        purpose -- see `analytics.agents`'s module docstring. This is the only
+        list view in this file that does not consult `Scope` for that reason.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentList'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/attribution/rules:
+    get:
+      operationId: orgs_attribution_rules_retrieve
+      description: |-
+        `GET attribution/rules`: the ladder in force right now.
+
+        The central claim of the product -- how a dollar was placed on a person and
+        a pull request -- made inspectable rather than something a customer has to
+        take on faith.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttributionRuleSet'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/billing:
+    get:
+      operationId: orgs_billing_retrieve
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingResponse'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/connectors/{provider}/probe:
+    post:
+      operationId: orgs_connectors_probe_create
+      description: '`POST connectors/{provider}/probe`: test a credential without
+        storing it.'
+      parameters:
+      - in: path
+        name: provider
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConnectorProbeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConnectorProbeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConnectorProbeRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProbeResult'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/cost-over-time:
+    get:
+      operationId: orgs_cost_over_time_retrieve
+      description: |-
+        Bucketed spend for the hero chart.
+
+        Exists because every other rollup collapses the window to one row, which
+        left the SPA reconstructing a time series from the FOCUS export -- the only
+        other surface carrying a per-charge date.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostOverTime'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/coverage:
+    get:
+      operationId: orgs_coverage_retrieve
+      description: |-
+        Binds every query to the caller's tenant and their reporting scope.
+
+        Tenant comes from the URL path, resolved against the caller's memberships by
+        `HasTenantAccess`. There is no `?tenant=` parameter anywhere -- an endpoint
+        that accepts one is a typo away from being an IDOR.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Coverage'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/developers:
+    get:
+      operationId: orgs_developers_retrieve
+      description: |-
+        Per-developer spend.
+
+        Returns an explicit policy state rather than an empty list when individual
+        reporting is disabled -- an empty list reads as "no data", which is a
+        different and misleading claim.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeveloperList'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/focus:
+    get:
+      operationId: orgs_focus_retrieve
+      description: |-
+        One page of FOCUS rows.
+
+        `schema` travels with the data because FOCUS requires the per-column
+        metadata alongside it, and a subset dataset is only conformant if the
+        consumer can see which columns it got.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FocusPage'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/focus/export:
+    post:
+      operationId: orgs_focus_export_create
+      description: Render a window to CSV or Parquet in object storage.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExportParamsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExportParamsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExportParamsRequest'
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FocusExport'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/identity/accounts/{account_id}/link:
+    delete:
+      operationId: orgs_identity_accounts_link_destroy
+      description: |-
+        Split an account back out from the person it was attached to.
+
+        Always possible, by design -- `identity.unlink` says so, and it is what
+        makes confirming safe to do. A resolution nobody can undo is one an admin
+        is right to hesitate over, and hesitation is how an unresolved queue grows.
+      parameters:
+      - in: path
+        name: account_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/orgs/{tenant_slug}/identity/domains:
+    get:
+      operationId: orgs_identity_domains_list
+      description: |-
+        Domains the local-part rung is allowed to reason about.
+
+        `victor@` matching `victor@` across two unrelated domains is a guess, not
+        evidence, so `resolution.by_local_part` runs only on domains a tenant has
+        proved it controls. Adding one here therefore widens what the ladder will
+        infer, which is why it is an administrative act with a record rather than a
+        setting.
+
+        Adding does not verify. `verified_at` stays null until domain control is
+        actually proved, and `resolution.verified_domains` reads only verified
+        rows -- so an added-but-unverified domain changes nothing yet, and says so.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Domain'
+          description: ''
+    post:
+      operationId: orgs_identity_domains_create
+      description: |-
+        Domains the local-part rung is allowed to reason about.
+
+        `victor@` matching `victor@` across two unrelated domains is a guess, not
+        evidence, so `resolution.by_local_part` runs only on domains a tenant has
+        proved it controls. Adding one here therefore widens what the ladder will
+        infer, which is why it is an administrative act with a record rather than a
+        setting.
+
+        Adding does not verify. `verified_at` stays null until domain control is
+        actually proved, and `resolution.verified_domains` reads only verified
+        rows -- so an added-but-unverified domain changes nothing yet, and says so.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DomainRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DomainRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DomainRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Domain'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/identity/domains/{domain_id}:
+    delete:
+      operationId: orgs_identity_domains_destroy
+      parameters:
+      - in: path
+        name: domain_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/orgs/{tenant_slug}/identity/unresolved:
+    get:
+      operationId: orgs_identity_unresolved_list
+      description: Accounts whose spend is counting under `__unassigned__` right now.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Unresolved'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/identity/unresolved/{account_id}/confirm:
+    post:
+      operationId: orgs_identity_unresolved_confirm_create
+      description: |-
+        Place an unresolved account on a person, and mean it.
+
+        `identity.confirm` is the only rung that merges, and it writes the link as
+        MANUAL with `confirmed=True` -- so no later automatic rung can override it,
+        and `writeback` projects it to the table the OTLP writer reads. Spend that
+        was landing in `__unassigned__` starts landing on the person from the next
+        enrichment onwards. It does not move spend already written; a restatement
+        is a separate, deliberate operation.
+      parameters:
+      - in: path
+        name: account_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConfirmRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConfirmRequestRequest'
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unresolved'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/me/export:
+    get:
+      operationId: orgs_me_export_retrieve
+      description: |-
+        Self-service export -- resolved the same way `MyReportingView` and
+        `analytics.views.TenantScopedView.window` both resolve "my own data":
+        the login account's own `developer_id`, never a caller-supplied one.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/orgs/{tenant_slug}/model-compare:
+    get:
+      operationId: orgs_model_compare_retrieve
+      description: |-
+        Per-model spend and behaviour, compared across every model this tenant
+        actually ran in the window.
+
+        Model grain, not developer grain: `queries.model_compare` takes no `Scope`
+        at all, because CLAUDE.md is explicit that person-level suppression does
+        not apply here -- a model name is not personal data. The floor that keeps
+        a model with a handful of requests off the chart is a statistics one, not
+        a privacy one, and it is still enforced in SQL, never here.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelCompare'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/onboarding/key:
+    post:
+      operationId: orgs_onboarding_key_create
+      description: |-
+        Mint a replacement ingest key for the caller.
+
+        Explicitly a POST: the previous key is revoked, so any machine still using
+        it stops reporting.
+
+        Admin-gated for that reason. Every member could do this, which made
+        silently halting telemetry across the whole fleet a single request away for
+        anyone who had been invited to look at a dashboard.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueKeyRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IssueKeyRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IssueKeyRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestKey'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/onboarding/setup:
+    get:
+      operationId: orgs_onboarding_setup_retrieve
+      description: Everything the landing page renders, one entry per CLI agent.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupResponse'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/onboarding/verify:
+    post:
+      operationId: orgs_onboarding_verify_create
+      description: Per-check diagnosis for the "waiting for your first event" screen.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VerifyRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VerifyRequestRequest'
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifyResponse'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/overview:
+    get:
+      operationId: orgs_overview_retrieve
+      description: |-
+        Binds every query to the caller's tenant and their reporting scope.
+
+        Tenant comes from the URL path, resolved against the caller's memberships by
+        `HasTenantAccess`. There is no `?tenant=` parameter anywhere -- an endpoint
+        that accepts one is a typo away from being an IDOR.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/periods:
+    get:
+      operationId: orgs_periods_retrieve
+      description: '`GET periods`: the close history, and what closing the next one
+        would show.'
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PeriodList'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/periods/{period}/close:
+    post:
+      operationId: orgs_periods_close_create
+      description: |-
+        `POST periods/{period}/close`: dry-run the guard, or sign a month off.
+
+        Owner-only: this is the write that fixes what finance reports, the same
+        reasoning `IsTenantOwner` applies to the data policy.
+      parameters:
+      - in: path
+        name: period
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PeriodCloseRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PeriodCloseRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PeriodCloseRequestRequest'
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PeriodRow'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/pull-requests:
+    get:
+      operationId: orgs_pull_requests_retrieve
+      description: |-
+        The headline view.
+
+        `coverage` is part of the response contract, not an optional extra: a per-PR
+        breakdown is only honest next to the share of spend that could not be placed
+        on any PR at all.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PullRequestList'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/pull-requests/{number}/{repo_key}:
+    get:
+      operationId: orgs_pull_requests_retrieve_2
+      description: |-
+        Binds every query to the caller's tenant and their reporting scope.
+
+        Tenant comes from the URL path, resolved against the caller's memberships by
+        `HasTenantAccess`. There is no `?tenant=` parameter anywhere -- an endpoint
+        that accepts one is a typo away from being an IDOR.
+      parameters:
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: repo_key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubjectDetail'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/quota:
+    get:
+      operationId: orgs_quota_retrieve
+      description: |-
+        Read-only, open to any member -- the same reasoning as
+        `PolicyView`'s GET and `ConnectorListView`'s: someone whose "how close
+        to the cap are we" number looks wrong deserves to see it without asking
+        an admin. There is nothing here to write; the only producer of this
+        table is the ingest-key-authenticated probe endpoint.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuotaResponse'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/recommendations/:
+    get:
+      operationId: orgs_recommendations_retrieve
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationList'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/recommendations/{recommendation_id}/status:
+    post:
+      operationId: orgs_recommendations_status_create
+      description: |-
+        Move a recommendation between `open`, `acknowledged` and `dismissed`.
+
+        `informational` is never a valid request body here -- it is a detector's
+        own terminal state (`engine._status_for`'s auto-downgrade), not one an
+        admin can set or clear through this endpoint.
+      parameters:
+      - in: path
+        name: recommendation_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecommendationStatusPatchRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RecommendationStatusPatchRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RecommendationStatusPatchRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationList'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/recommendations/{recommendation_id}/test:
+    post:
+      operationId: orgs_recommendations_test_create
+      description: |-
+        Send one sample delivery through a target, without touching the
+        recommendation's own status or verdict -- mirrors
+        `notifications.views.BudgetRuleTestView`: a test must never count as, or
+        be mistaken for, a real delivery.
+      parameters:
+      - in: path
+        name: recommendation_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecommendationTestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RecommendationTestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RecommendationTestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationTestResponse'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/repositories:
+    get:
+      operationId: orgs_repositories_retrieve
+      description: |-
+        Spend per repository and developer, across every branch.
+
+        The per-PR page answers "what did this change cost". This answers "where is
+        the time going", which is the question asked first and which a PR-only
+        breakdown cannot answer: most agent work never reaches a pull request.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepositoryList'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/repositories/{repo_key}:
+    get:
+      operationId: orgs_repositories_retrieve_2
+      description: Who worked on a repository, with what, and what it cost.
+      parameters:
+      - in: path
+        name: repo_key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubjectDetail'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/seats:
+    get:
+      operationId: orgs_seats_retrieve
+      description: |-
+        Which seats earned their money, and which did not.
+
+        `actual_spend` already answers that for the organisation as a whole. It
+        cannot answer "which ones", which is the question anybody holding the
+        number actually has -- and the seat worth reclaiming is the one the org
+        total hides, because one heavy user's surplus cancels a colleague's unused
+        seat inside a single figure.
+
+        The organisation's idle total is returned whatever the policy says. It
+        names nobody, it is what reconciles against the invoice, and a tenant on
+        team-only reporting is exactly the tenant most entitled to know how much
+        seat money went unused without being told whose.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/orgs/{tenant_slug}/sessions:
+    get:
+      operationId: orgs_sessions_retrieve
+      description: |-
+        The sessions a subject (developer or repository) ran, newest-ended first.
+
+        Every row names exactly one developer, so this follows the same access
+        rule as `SessionDetailView` rather than the group-size floor the
+        aggregate list views use -- there is no aggregate to fall back to for a
+        single session the way there is for a repository or team. A caller sees
+        (a) every session when `Scope.individuals_allowed`, or (b) only their own
+        (`Scope.self_access_allowed`, matched against `developer_id`) otherwise.
+        An explicit `developer_id` naming someone else under a team-only policy,
+        or a caller with no resolved self-developer at all, gets the same
+        suppressed shape `SessionDetailView` and `detail._assemble(named=False)`
+        return -- never a 403 (CLAUDE.md invariant 3): a foreign tenant slug is a
+        404 via `HasTenantAccess`, covered by `test_tenant_isolation.py`'s sweep.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionList'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/sessions/{session_id}:
+    get:
+      operationId: orgs_sessions_retrieve_2
+      description: |-
+        The per-session stats strip: turns, steps, timing, tokens, context, timeline.
+
+        Access is narrower than the window-based endpoints above, because a
+        session belongs to exactly one developer: gated by the GDPR self-access
+        carve-out (`Scope.self_access_allowed`, checked against the session's own
+        developer) OR the same INDIVIDUAL-policy role check every other
+        per-person view uses (`Scope.individuals_allowed`). Anyone else in the
+        tenant gets the panel shape back with every figure suppressed, never a
+        403 -- see `detail._assemble(named=False)` for the same convention on
+        repository and PR detail. An unknown session id, or one belonging to a
+        different tenant, is a 404: CLAUDE.md invariant 3 forbids a 403 that
+        would confirm the session exists.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionPanel'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/api-keys:
+    get:
+      operationId: orgs_settings_api_keys_list
+      description: |-
+        List and issue read-only BI credentials.
+
+        Listing is admin-and-up: seeing which integrations exist is operational
+        visibility, the same level `IsTenantAdmin` already grants over ingest
+        keys. Issuing is owner-only -- a read key is scoped to the whole tenant
+        with no further gate, so minting one is exactly the level of power
+        `IsTenantOwner` exists to keep out of an admin's hands for free.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReadApiKey'
+          description: ''
+    post:
+      operationId: orgs_settings_api_keys_create
+      description: |-
+        List and issue read-only BI credentials.
+
+        Listing is admin-and-up: seeing which integrations exist is operational
+        visibility, the same level `IsTenantAdmin` already grants over ingest
+        keys. Issuing is owner-only -- a read key is scoped to the whole tenant
+        with no further gate, so minting one is exactly the level of power
+        `IsTenantOwner` exists to keep out of an admin's hands for free.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueReadApiKeyRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IssueReadApiKeyRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IssueReadApiKeyRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuedReadApiKeyResponse'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/api-keys/{key_id}:
+    delete:
+      operationId: orgs_settings_api_keys_destroy
+      parameters:
+      - in: path
+        name: key_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/orgs/{tenant_slug}/settings/audit:
+    get:
+      operationId: orgs_settings_audit_retrieve
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditPage'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/connectors:
+    get:
+      operationId: orgs_settings_connectors_retrieve
+      description: '`GET`/`POST settings/connectors`: the registry, and this tenant''s
+        connections to it.'
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectorListResponse'
+          description: ''
+    post:
+      operationId: orgs_settings_connectors_create
+      description: '`GET`/`POST settings/connectors`: the registry, and this tenant''s
+        connections to it.'
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConnectorCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConnectorCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConnectorCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectorConnection'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/connectors/{provider}:
+    patch:
+      operationId: orgs_settings_connectors_partial_update
+      description: '`DELETE`/`PATCH settings/connectors/{provider}`: one tenant''s
+        connection.'
+      parameters:
+      - in: path
+        name: provider
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectorConnection'
+          description: ''
+    delete:
+      operationId: orgs_settings_connectors_destroy
+      description: '`DELETE`/`PATCH settings/connectors/{provider}`: one tenant''s
+        connection.'
+      parameters:
+      - in: path
+        name: provider
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/orgs/{tenant_slug}/settings/connectors/reconciliation:
+    get:
+      operationId: orgs_settings_connectors_reconciliation_retrieve
+      description: '`GET settings/connectors/reconciliation`: vendor vs derived, by
+        provider.'
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconciliationResponse'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/developers/{developer_id}/erase:
+    post:
+      operationId: orgs_settings_developers_erase_create
+      description: |-
+        Irreversible: anonymises the developer in Postgres and sweeps every
+        ClickHouse table carrying their id. Owner-gated -- this is the most
+        destructive endpoint in the product, one level more serious than removing
+        a member, which only an owner or admin may already do.
+      parameters:
+      - in: path
+        name: developer_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EraseResult'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/developers/{developer_id}/export:
+    get:
+      operationId: orgs_settings_developers_export_retrieve
+      description: |-
+        A named developer's data, for an owner responding to a subject
+        access request on someone else's behalf (a support ticket, a works
+        council request) -- see `MyExportView` for the self-service version.
+      parameters:
+      - in: path
+        name: developer_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/orgs/{tenant_slug}/settings/developers/{developer_id}/reporting:
+    patch:
+      operationId: orgs_settings_developers_reporting_partial_update
+      description: |-
+        Set or clear one developer's reporting objection.
+
+        Admin-gated: placing (or un-placing) a *named person other than yourself*
+        outside individual reporting is administering the product, the same
+        reasoning `identity.views` gives for confirm/unlink -- it is not widening
+        what the product collects, which is what the owner-only policy gate is
+        for.
+      parameters:
+      - in: path
+        name: developer_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReportingRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedReportingRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedReportingRequest'
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reporting'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/installations:
+    get:
+      operationId: orgs_settings_installations_retrieve
+      description: |-
+        `GET`/`POST settings/installations`.
+
+        `POST` is the Bitbucket/GitLab-token form -- GitHub is never created here.
+        It only ever arrives through `GithubCallbackView`, the one place that can
+        actually prove the App was installed rather than taking an admin's word
+        for an installation id.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstallationListResponse'
+          description: ''
+    post:
+      operationId: orgs_settings_installations_create
+      description: |-
+        `GET`/`POST settings/installations`.
+
+        `POST` is the Bitbucket/GitLab-token form -- GitHub is never created here.
+        It only ever arrives through `GithubCallbackView`, the one place that can
+        actually prove the App was installed rather than taking an admin's word
+        for an installation id.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstallationCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InstallationCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InstallationCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstallationCreated'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/installations/{installation_id}:
+    delete:
+      operationId: orgs_settings_installations_destroy
+      parameters:
+      - in: path
+        name: installation_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/orgs/{tenant_slug}/settings/installations/{installation_id}/repositories:
+    get:
+      operationId: orgs_settings_installations_repositories_retrieve
+      parameters:
+      - in: path
+        name: installation_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepositoryListResponse'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/installations/{installation_id}/rotate-secret:
+    post:
+      operationId: orgs_settings_installations_rotate_secret_create
+      description: |-
+        `rotate-secret` is the answer to "our secret leaked": the old secret
+        stops verifying the instant this saves (SEC-12), because every receiver in
+        `vcs.webhooks` decrypts the current row on every delivery -- there is no
+        window where both the old and new secret work.
+      parameters:
+      - in: path
+        name: installation_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookSecret'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/installations/github/start:
+    get:
+      operationId: orgs_settings_installations_github_start_retrieve
+      description: |-
+        `GET settings/installations/github/start`. The SPA opens the returned
+        URL itself (`window.open`) rather than this endpoint issuing a redirect --
+        an XHR redirect has nowhere useful to land.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstallStartResponse'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/installations/gitlab/start:
+    get:
+      operationId: orgs_settings_installations_gitlab_start_retrieve
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstallStartResponse'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/installations/providers:
+    get:
+      operationId: orgs_settings_installations_providers_retrieve
+      description: |-
+        What an operator pastes into the provider's own App/webhook settings --
+        derived from `PUBLIC_BASE_URL`, the public HTTPS origin of the edge, never
+        from the request `Host` header, which a reverse proxy can rewrite.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderDescriptorListResponse'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/me/reporting:
+    patch:
+      operationId: orgs_settings_me_reporting_partial_update
+      description: |-
+        Set or clear the caller's own reporting objection.
+
+        Resolved the same way `analytics.views.TenantScopedView.window` resolves
+        the GDPR self-access carve-out: the login account's own `developer_id`,
+        never a caller-supplied id -- there is no id in this request at all, which
+        is what keeps this endpoint from ever touching anyone else's row.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReportingRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedReportingRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedReportingRequest'
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reporting'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/members:
+    get:
+      operationId: orgs_settings_members_list
+      description: |-
+        Every member of the organisation.
+
+        Any member may read this -- it is who is in the room, not analytics data,
+        and gating it to admins would leave an ordinary member unable to even see
+        who to ask for help.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Member'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/members/{membership_id}:
+    patch:
+      operationId: orgs_settings_members_partial_update
+      description: |-
+        Change a member's role and team, or remove them.
+
+        `CanChangeRole` has already fetched `request.target_membership` and ruled
+        out the escalation case; what is left here is the two invariants a
+        permission class cannot express as a boolean -- self-service and the last
+        owner -- both of which get a 400 with a reason rather than a bare refusal.
+      parameters:
+      - in: path
+        name: membership_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMemberUpdateRequest'
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: ''
+    delete:
+      operationId: orgs_settings_members_destroy
+      description: |-
+        Change a member's role and team, or remove them.
+
+        `CanChangeRole` has already fetched `request.target_membership` and ruled
+        out the escalation case; what is left here is the two invariants a
+        permission class cannot express as a boolean -- self-service and the last
+        owner -- both of which get a 400 with a reason rather than a bare refusal.
+      parameters:
+      - in: path
+        name: membership_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/orgs/{tenant_slug}/settings/members/invitations:
+    get:
+      operationId: orgs_settings_members_invitations_list
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PendingInvitation'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/members/invitations/{invitation_id}:
+    delete:
+      operationId: orgs_settings_members_invitations_destroy
+      parameters:
+      - in: path
+        name: invitation_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/orgs/{tenant_slug}/settings/members/invite:
+    post:
+      operationId: orgs_settings_members_invite_create
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteMemberRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InviteMemberRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InviteMemberRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationResponse'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/notifications/budgets:
+    get:
+      operationId: orgs_settings_notifications_budgets_list
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BudgetRule'
+          description: ''
+    post:
+      operationId: orgs_settings_notifications_budgets_create
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BudgetRuleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BudgetRuleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BudgetRuleRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BudgetRule'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/notifications/budgets/{rule_id}:
+    patch:
+      operationId: orgs_settings_notifications_budgets_partial_update
+      parameters:
+      - in: path
+        name: rule_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBudgetRulePatchRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedBudgetRulePatchRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedBudgetRulePatchRequest'
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BudgetRule'
+          description: ''
+    delete:
+      operationId: orgs_settings_notifications_budgets_destroy
+      parameters:
+      - in: path
+        name: rule_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/orgs/{tenant_slug}/settings/notifications/budgets/{rule_id}/test:
+    post:
+      operationId: orgs_settings_notifications_budgets_test_create
+      description: |-
+        Send one sample alert through the rule's target, without touching
+        `last_fired_at` -- a test must never count as, or block, a real firing.
+      parameters:
+      - in: path
+        name: rule_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/orgs/{tenant_slug}/settings/notifications/log:
+    get:
+      operationId: orgs_settings_notifications_log_retrieve
+      description: The delivery log, newest first -- keyset-paginated like AuditListView.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationLogPage'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/notifications/targets:
+    get:
+      operationId: orgs_settings_notifications_targets_list
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificationTarget'
+          description: ''
+    post:
+      operationId: orgs_settings_notifications_targets_create
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateNotificationTargetRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateNotificationTargetRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateNotificationTargetRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationTarget'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/notifications/targets/{target_id}:
+    delete:
+      operationId: orgs_settings_notifications_targets_destroy
+      parameters:
+      - in: path
+        name: target_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/orgs/{tenant_slug}/settings/policy:
+    get:
+      operationId: orgs_settings_policy_retrieve
+      description: |-
+        The organisation's own data policy.
+
+        Readable by any member -- this is configuration about the organisation,
+        not personal data about one, and someone whose own numbers are suppressed
+        deserves to see why without asking an admin. Writable only by the owner:
+        widening what the product reports about people is a different power from
+        running it, the same distinction `Membership.can_change_policy` draws
+        everywhere else this matters.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataPolicy'
+          description: ''
+    patch:
+      operationId: orgs_settings_policy_partial_update
+      description: |-
+        The organisation's own data policy.
+
+        Readable by any member -- this is configuration about the organisation,
+        not personal data about one, and someone whose own numbers are suppressed
+        deserves to see why without asking an admin. Writable only by the owner:
+        widening what the product reports about people is a different power from
+        running it, the same distinction `Membership.can_change_policy` draws
+        everywhere else this matters.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDataPolicyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDataPolicyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDataPolicyRequest'
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataPolicy'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/teams:
+    get:
+      operationId: orgs_settings_teams_list
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TeamOption'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/vendor-plans:
+    get:
+      operationId: orgs_settings_vendor_plans_list
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VendorPlan'
+          description: ''
+    post:
+      operationId: orgs_settings_vendor_plans_create
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VendorPlanRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VendorPlanRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VendorPlanRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorPlan'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/settings/vendor-plans/{plan_id}:
+    patch:
+      operationId: orgs_settings_vendor_plans_partial_update
+      parameters:
+      - in: path
+        name: plan_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVendorPlanPatchRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedVendorPlanPatchRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedVendorPlanPatchRequest'
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorPlan'
+          description: ''
+    delete:
+      operationId: orgs_settings_vendor_plans_destroy
+      parameters:
+      - in: path
+        name: plan_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/orgs/{tenant_slug}/settings/vendor-plans/usage:
+    get:
+      operationId: orgs_settings_vendor_plans_usage_retrieve
+      description: |-
+        Every plan's current vendor cycle, with subscription spend and pace.
+
+        Any member, not admin-only: seeing whether the org is about to blow a
+        subscription's cycle is the kind of number a whole team should be able to
+        check, and nothing here is per-developer (invariant 8 does not apply --
+        the grain is org-wide subscription spend, never an individual).
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/orgs/{tenant_slug}/spend-flow:
+    get:
+      operationId: orgs_spend_flow_retrieve
+      description: |-
+        The spend-flow Sankey: person-side model/developer -> repo, agent-side
+        service -> model/repo-or-PR.
+
+        Two privacy-separated blocks in one response rather than two endpoints, so
+        the SPA can render its two stacked charts from a single window fetch --
+        but never merged into one graph server-side or client-side (see
+        `queries.spend_flow`'s docstring for why that matters).
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpendFlow'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/teams:
+    get:
+      operationId: orgs_teams_retrieve
+      description: |-
+        Binds every query to the caller's tenant and their reporting scope.
+
+        Tenant comes from the URL path, resolved against the caller's memberships by
+        `HasTenantAccess`. There is no `?tenant=` parameter anywhere -- an endpoint
+        that accepts one is a typo away from being an IDOR.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamList'
+          description: ''
+  /api/v1/orgs/{tenant_slug}/tool-acceptance:
+    get:
+      operationId: orgs_tool_acceptance_retrieve
+      description: |-
+        Binds every query to the caller's tenant and their reporting scope.
+
+        Tenant comes from the URL path, resolved against the caller's memberships by
+        `HasTenantAccess`. There is no `?tenant=` parameter anywhere -- an endpoint
+        that accepts one is a typo away from being an IDOR.
+      parameters:
+      - in: path
+        name: tenant_slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - orgs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolAcceptance'
+          description: ''
+  /api/v1/schema/:
+    get:
+      operationId: schema_retrieve
+      description: |-
+        OpenApi3 schema for this API. Format can be selected via content negotiation.
+
+        - YAML: application/vnd.oai.openapi
+        - JSON: application/vnd.oai.openapi+json
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - yaml
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - af
+          - ar
+          - ar-dz
+          - ast
+          - az
+          - be
+          - bg
+          - bn
+          - br
+          - bs
+          - ca
+          - ckb
+          - cs
+          - cy
+          - da
+          - de
+          - dsb
+          - el
+          - en
+          - en-au
+          - en-gb
+          - eo
+          - es
+          - es-ar
+          - es-co
+          - es-mx
+          - es-ni
+          - es-ve
+          - et
+          - eu
+          - fa
+          - fi
+          - fr
+          - fy
+          - ga
+          - gd
+          - gl
+          - he
+          - hi
+          - hr
+          - hsb
+          - ht
+          - hu
+          - hy
+          - ia
+          - id
+          - ig
+          - io
+          - is
+          - it
+          - ja
+          - ka
+          - kab
+          - kk
+          - km
+          - kn
+          - ko
+          - ky
+          - lb
+          - lt
+          - lv
+          - mk
+          - ml
+          - mn
+          - mr
+          - ms
+          - my
+          - nb
+          - ne
+          - nl
+          - nn
+          - os
+          - pa
+          - pl
+          - pt
+          - pt-br
+          - ro
+          - ru
+          - sk
+          - sl
+          - sq
+          - sr
+          - sr-latn
+          - sv
+          - sw
+          - ta
+          - te
+          - tg
+          - th
+          - tk
+          - tr
+          - tt
+          - udm
+          - ug
+          - uk
+          - ur
+          - uz
+          - vi
+          - zh-hans
+          - zh-hant
+      tags:
+      - schema
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/vnd.oai.openapi:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/yaml:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/vnd.oai.openapi+json:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/vcs/github/callback:
+    get:
+      operationId: vcs_github_callback_retrieve
+      description: |-
+        `GET /api/v1/vcs/github/callback`. Mounted outside the tenant slug --
+        GitHub calls this, not the SPA -- so the tenant travels in `state`
+        instead of the URL.
+      tags:
+      - vcs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/vcs/gitlab/callback:
+    get:
+      operationId: vcs_gitlab_callback_retrieve
+      description: |-
+        `GET /api/v1/vcs/gitlab/callback`. Mounted outside the tenant slug for
+        the same reason `GithubCallbackView` is.
+      tags:
+      - vcs
+      security:
+      - cookieAuth: []
+      - readApiKey: []
+      responses:
+        '200':
+          description: No response body
+components:
+  schemas:
+    AcceptInvitationRequestRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+      required:
+      - token
+    AcceptInvitationResponse:
+      type: object
+      properties:
+        tenant:
+          type: string
+        role:
+          type: string
+      required:
+      - role
+      - tenant
+    AgentList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentRow'
+      required:
+      - results
+    AgentRow:
+      type: object
+      description: |-
+        The agent-subject row. No `developers`/`sessions` field on purpose --
+        a production agent has neither (docs/subject-model.md).
+      properties:
+        agent_service:
+          type: string
+        agent_environment:
+          type: string
+        owning_team:
+          type: string
+        model:
+          type: string
+        requests:
+          type: integer
+        cost:
+          $ref: '#/components/schemas/Metric'
+        vendor_cost:
+          allOf:
+          - $ref: '#/components/schemas/Metric'
+          description: LiteLLM's own figure, for reconciliation. Never the displayed
+            cost.
+        input_tokens:
+          $ref: '#/components/schemas/Metric'
+        output_tokens:
+          $ref: '#/components/schemas/Metric'
+        customers:
+          type: integer
+      required:
+      - agent_environment
+      - agent_service
+      - cost
+      - customers
+      - input_tokens
+      - model
+      - output_tokens
+      - owning_team
+      - requests
+      - vendor_cost
+    AiFileShare:
+      type: object
+      description: |-
+        Files an agent edited against files the change touched.
+
+        Files, not lines: we never collect code content, and the only lines-of-code
+        signal any vendor publishes is per developer per day, which cannot be placed
+        on a pull request.
+      properties:
+        touched_files:
+          type: integer
+        changed_files:
+          type: integer
+          nullable: true
+        share:
+          type: number
+          format: double
+          nullable: true
+        approximate:
+          type: boolean
+      required:
+      - approximate
+      - changed_files
+      - share
+      - touched_files
+    AiLineShare:
+      type: object
+      description: |-
+        Lines an agent had a hand in, since we started measuring.
+
+        Per file within a commit, so one assisted line does not make a whole pull
+        request "AI written". `since` is the first commit we observed: a repository
+        has history we never saw, and counting it as human-written would report a
+        flattering figure that really means "we were not here".
+      properties:
+        ai_assisted_lines:
+          type: integer
+        other_lines:
+          type: integer
+        total_lines:
+          type: integer
+        share:
+          type: number
+          format: double
+          nullable: true
+        commits:
+          type: integer
+        since:
+          type: string
+          format: date-time
+          nullable: true
+        approximate:
+          type: boolean
+      required:
+      - ai_assisted_lines
+      - approximate
+      - commits
+      - other_lines
+      - share
+      - since
+      - total_lines
+    AiUse:
+      type: object
+      description: |-
+        Why we believe an agent was involved, not just whether.
+
+        A list because the signals are independent and more are coming; a reader who
+        cannot see which one fired cannot tell a measured PR from a marked one.
+      properties:
+        used:
+          type: boolean
+        signals:
+          type: array
+          items:
+            type: string
+        labels:
+          type: array
+          items:
+            type: string
+      required:
+      - labels
+      - signals
+      - used
+    AttributionRuleRow:
+      type: object
+      properties:
+        position:
+          type: integer
+        method:
+          type: string
+        grade:
+          type: string
+        confidence:
+          type: number
+          format: double
+      required:
+      - confidence
+      - grade
+      - method
+      - position
+    AttributionRuleSet:
+      type: object
+      properties:
+        version:
+          type: integer
+        effective_from:
+          type: string
+          format: date-time
+        note:
+          type: string
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttributionRuleRow'
+      required:
+      - effective_from
+      - note
+      - rules
+      - version
+    AuditEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        actor:
+          type: string
+        action:
+          type: string
+        target_type:
+          type: string
+        target_id:
+          type: string
+        before:
+          nullable: true
+        after:
+          nullable: true
+        request_id:
+          type: string
+          nullable: true
+      required:
+      - action
+      - actor
+      - after
+      - before
+      - created_at
+      - id
+      - request_id
+      - target_id
+      - target_type
+    AuditPage:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEvent'
+        next_before:
+          type: integer
+          nullable: true
+      required:
+      - events
+      - next_before
+    BasisEnum:
+      enum:
+      - measured
+      - estimated
+      type: string
+      description: |-
+        * `measured` - Measured
+        * `estimated` - Estimated
+    BillingPlan:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        seat_price_micros:
+          type: integer
+        included_requests_per_seat:
+          type: integer
+        overage_price_micros_per_100k:
+          type: integer
+      required:
+      - code
+      - included_requests_per_seat
+      - name
+      - overage_price_micros_per_100k
+      - seat_price_micros
+    BillingResponse:
+      type: object
+      properties:
+        plan:
+          allOf:
+          - $ref: '#/components/schemas/BillingPlan'
+          nullable: true
+        status:
+          type: string
+          nullable: true
+        trial_ends_at:
+          type: string
+          format: date-time
+          nullable: true
+        current_period_start:
+          type: string
+          format: date
+          nullable: true
+        current_period_end:
+          type: string
+          format: date
+          nullable: true
+        seat_limit:
+          type: integer
+          nullable: true
+        seats_used:
+          $ref: '#/components/schemas/Metric'
+        requests_used:
+          $ref: '#/components/schemas/Metric'
+        requests_included:
+          $ref: '#/components/schemas/Metric'
+        meter_closed:
+          type: boolean
+      required:
+      - current_period_end
+      - current_period_start
+      - meter_closed
+      - plan
+      - requests_included
+      - requests_used
+      - seat_limit
+      - seats_used
+      - status
+      - trial_ends_at
+    BudgetRule:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        scope_kind:
+          $ref: '#/components/schemas/ScopeKindEnum'
+        scope_key:
+          type: string
+        window:
+          $ref: '#/components/schemas/WindowEnum'
+        threshold_usd_micros:
+          type: integer
+          minimum: 1
+        target:
+          type: integer
+        enabled:
+          type: boolean
+        last_fired_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - enabled
+      - id
+      - last_fired_at
+      - scope_key
+      - scope_kind
+      - target
+      - threshold_usd_micros
+      - window
+    BudgetRuleRequest:
+      type: object
+      properties:
+        scope_kind:
+          $ref: '#/components/schemas/ScopeKindEnum'
+        scope_key:
+          type: string
+        window:
+          $ref: '#/components/schemas/WindowEnum'
+        threshold_usd_micros:
+          type: integer
+          minimum: 1
+        target:
+          type: integer
+        enabled:
+          type: boolean
+      required:
+      - enabled
+      - scope_key
+      - scope_kind
+      - target
+      - threshold_usd_micros
+      - window
+    ChangePasswordRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          minLength: 1
+        new_password:
+          type: string
+          minLength: 1
+      required:
+      - current_password
+      - new_password
+    CloseCheck:
+      type: object
+      description: |-
+        What closing a period would do -- see `attribution.close.CloseCheck`.
+
+        Plain ints/bools rather than `Metric` envelopes: this is a guard's diagnostic
+        about a period that has not been signed off, not a figure anyone reports --
+        the number a CFO reads is `PeriodRowSerializer.ledger_total_micros`, once a
+        close exists to attach it to.
+      properties:
+        open_intervals:
+          type: integer
+        late_sessions:
+          type: integer
+        already_closed:
+          type: boolean
+        ledger_preview_micros:
+          type: integer
+      required:
+      - already_closed
+      - late_sessions
+      - ledger_preview_micros
+      - open_intervals
+    ConfirmRequestRequest:
+      type: object
+      properties:
+        user_id:
+          type: integer
+    ConnectorConnection:
+      type: object
+      description: |-
+        A stored connection, read-only, and never the credential.
+
+        The encrypted credential column and its decrypted accessor are left out by
+        not being named in `Meta.fields` -- an explicit allow-list rather than an
+        exclude-list, so a future field on the model does not appear here by
+        accident.
+      properties:
+        provider:
+          type: string
+          readOnly: true
+        config:
+          readOnly: true
+        enabled:
+          type: boolean
+          readOnly: true
+        synced_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        last_error:
+          type: string
+          readOnly: true
+        last_error_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - config
+      - enabled
+      - last_error
+      - last_error_at
+      - provider
+      - synced_at
+    ConnectorCreateRequest:
+      type: object
+      description: |-
+        The two fields every probe needs: a credential and its non-secret config.
+
+        Shared by create and probe-only so the two paths validate the same input
+        the same way; only what happens after a successful probe differs.
+      properties:
+        creds:
+          type: object
+          additionalProperties: {}
+          writeOnly: true
+        config:
+          type: object
+          additionalProperties: {}
+        provider:
+          type: string
+          minLength: 1
+      required:
+      - creds
+      - provider
+    ConnectorDescriptor:
+      type: object
+      description: One registered provider *class*, not a tenant's connection to it.
+      properties:
+        key:
+          type: string
+        display_name:
+          type: string
+        kind:
+          type: string
+          readOnly: true
+        capabilities:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - capabilities
+      - display_name
+      - key
+      - kind
+    ConnectorListResponse:
+      type: object
+      properties:
+        available:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectorDescriptor'
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectorConnection'
+      required:
+      - available
+      - connections
+    ConnectorProbeRequest:
+      type: object
+      description: Same creds/config shape as create; the provider comes from the
+        URL.
+      properties:
+        creds:
+          type: object
+          additionalProperties: {}
+          writeOnly: true
+        config:
+          type: object
+          additionalProperties: {}
+      required:
+      - creds
+    Contributor:
+      type: object
+      properties:
+        developer_id:
+          type: string
+        user_email:
+          type: string
+        avatar_url:
+          type: string
+          description: Portrait path, or empty when the UI should fall back to initials.
+        models:
+          type: array
+          items:
+            type: string
+        requests:
+          type: integer
+        billed_cost:
+          $ref: '#/components/schemas/Metric'
+        seat_covered_cost:
+          $ref: '#/components/schemas/Metric'
+        tokens:
+          $ref: '#/components/schemas/Metric'
+        on_seat:
+          type: boolean
+      required:
+      - avatar_url
+      - billed_cost
+      - developer_id
+      - models
+      - on_seat
+      - requests
+      - seat_covered_cost
+      - tokens
+      - user_email
+    CostBucket:
+      type: object
+      properties:
+        bucket_start:
+          type: string
+          format: date
+        values:
+          type: object
+          additionalProperties:
+            type: integer
+      required:
+      - bucket_start
+      - values
+    CostOverTime:
+      type: object
+      properties:
+        granularity:
+          $ref: '#/components/schemas/CostOverTimeGranularityEnum'
+        group_by:
+          $ref: '#/components/schemas/GroupByEnum'
+        unit:
+          type: string
+        estimated:
+          type: boolean
+        series:
+          type: array
+          items:
+            type: string
+          description: Ordered; may end with __other__ when the tail was folded.
+        buckets:
+          type: array
+          items:
+            $ref: '#/components/schemas/CostBucket'
+      required:
+      - buckets
+      - estimated
+      - granularity
+      - group_by
+      - series
+      - unit
+    CostOverTimeGranularityEnum:
+      enum:
+      - day
+      - week
+      - month
+      type: string
+      description: |-
+        * `day` - day
+        * `week` - week
+        * `month` - month
+    Coverage:
+      type: object
+      description: Always shown beside a per-PR breakdown; a share without a denominator
+        misleads.
+      properties:
+        exact:
+          type: integer
+        inferred_strong:
+          type: integer
+        inferred_weak:
+          type: integer
+        unattributed:
+          type: integer
+        total:
+          type: integer
+        attributed_pct:
+          type: number
+          format: double
+          nullable: true
+        priced_complete:
+          type: integer
+          description: Every token type on the request priced.
+        priced_floor:
+          type: integer
+          description: Priced, but at least one token type's rate is a floor (e.g.
+            an undifferentiated cache-write count).
+        priced_estimated:
+          type: integer
+          description: Priced from a char-count token estimate, not a vendor-reported
+            count.
+        priced_unpriced:
+          type: integer
+          description: No price book entry matched; cost on these requests is 0, not
+            free.
+        priced_unrecorded:
+          type: integer
+          description: Written before cost_basis existed; carries no confidence flag
+            at all.
+        unpriced_models:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnpricedModel'
+      required:
+      - attributed_pct
+      - exact
+      - inferred_strong
+      - inferred_weak
+      - priced_complete
+      - priced_estimated
+      - priced_floor
+      - priced_unpriced
+      - priced_unrecorded
+      - total
+      - unattributed
+      - unpriced_models
+    CreateNotificationTargetRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/KindDb3Enum'
+        address:
+          type: string
+          minLength: 1
+          maxLength: 500
+        secret:
+          type: string
+          writeOnly: true
+      required:
+      - address
+      - kind
+    DataPolicy:
+      type: object
+      description: |-
+        Every field on DataPolicy, both directions.
+
+        One serializer for both GET and PATCH -- PATCH marks everything optional so
+        a partial update only touches the fields it names, and the model itself is
+        still the only place that carries defaults, so a field left out of a
+        request is left exactly as it was.
+      properties:
+        reporting_granularity:
+          $ref: '#/components/schemas/ReportingGranularityEnum'
+        min_group_size:
+          type: integer
+          minimum: 1
+        raw_event_retention_days:
+          type: integer
+          maximum: 90
+          minimum: 1
+        rollup_retention_days:
+          type: integer
+          maximum: 400
+          minimum: 1
+        fact_retention_days:
+          type: integer
+          maximum: 400
+          minimum: 1
+        collect_file_paths:
+          type: boolean
+        hash_file_paths:
+          type: boolean
+        collect_tool_details:
+          type: boolean
+        collect_prompts:
+          type: boolean
+        collect_line_attribution:
+          type: boolean
+        collect_local_repos:
+          type: boolean
+        collect_unknown_repos:
+          type: boolean
+        repo_allow:
+          type: array
+          items:
+            type: string
+            maxLength: 255
+          maxItems: 200
+        lawful_basis_note:
+          type: string
+        works_council_approved_at:
+          type: string
+          format: date-time
+          nullable: true
+        repo_filter_enforcing:
+          type: boolean
+          readOnly: true
+        repo_owners:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - repo_filter_enforcing
+      - repo_owners
+    DeveloperList:
+      type: object
+      properties:
+        granularity:
+          $ref: '#/components/schemas/DeveloperListGranularityEnum'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeveloperRow'
+        suppressed:
+          type: boolean
+        reason:
+          type: string
+        detail:
+          type: string
+      required:
+      - granularity
+      - results
+      - suppressed
+    DeveloperListGranularityEnum:
+      enum:
+      - individual
+      - team_only
+      type: string
+      description: |-
+        * `individual` - individual
+        * `team_only` - team_only
+    DeveloperRow:
+      type: object
+      properties:
+        developer_id:
+          type: string
+        user_email:
+          type: string
+        avatar_url:
+          type: string
+          description: Portrait path, or empty when the UI should fall back to initials.
+        team_id:
+          type: string
+        sessions:
+          type: integer
+        requests:
+          type: integer
+        cost:
+          allOf:
+          - $ref: '#/components/schemas/Metric'
+          description: Metered spend only; excludes seat-covered usage.
+        seat_covered_cost:
+          $ref: '#/components/schemas/Metric'
+        vendor_cost:
+          allOf:
+          - $ref: '#/components/schemas/Metric'
+          description: The vendor's own figure, for reconciliation. Never displayed
+            as the cost; our derived number is a floor where a cache write's duration
+            is unreported, so the gap between the two is meaningful.
+        input_tokens:
+          $ref: '#/components/schemas/Metric'
+        output_tokens:
+          $ref: '#/components/schemas/Metric'
+        cache_read_tokens:
+          $ref: '#/components/schemas/Metric'
+      required:
+      - avatar_url
+      - cache_read_tokens
+      - cost
+      - developer_id
+      - input_tokens
+      - output_tokens
+      - requests
+      - sessions
+      - team_id
+      - user_email
+    Domain:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        domain:
+          type: string
+          maxLength: 253
+        verified_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        is_verified:
+          type: boolean
+          readOnly: true
+      required:
+      - domain
+      - id
+      - is_verified
+      - verified_at
+    DomainRequest:
+      type: object
+      properties:
+        domain:
+          type: string
+          minLength: 1
+          maxLength: 253
+      required:
+      - domain
+    EraseResult:
+      type: object
+      properties:
+        tombstone:
+          type: string
+        clickhouse_tables_reassigned:
+          type: array
+          items:
+            type: string
+        clickhouse_tables_deleted:
+          type: array
+          items:
+            type: string
+        postgres_sessions_deleted:
+          type: integer
+      required:
+      - clickhouse_tables_deleted
+      - clickhouse_tables_reassigned
+      - postgres_sessions_deleted
+      - tombstone
+    ExportParamsRequest:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        virtual_currency:
+          type: boolean
+          default: false
+        format:
+          allOf:
+          - $ref: '#/components/schemas/FormatEnum'
+          default: csv
+    FocusExport:
+      type: object
+      properties:
+        location:
+          type: string
+        key:
+          type: string
+        format:
+          type: string
+        rows:
+          type: integer
+        bytes:
+          type: integer
+      required:
+      - bytes
+      - format
+      - key
+      - location
+      - rows
+    FocusPage:
+      type: object
+      description: One page of the FOCUS dataset. Costs are decimals, per the spec.
+      properties:
+        focus_version:
+          type: string
+        dataset:
+          type: string
+        schema:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        count:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        results:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - count
+      - dataset
+      - focus_version
+      - limit
+      - offset
+      - results
+      - schema
+    FormatEnum:
+      enum:
+      - csv
+      - parquet
+      type: string
+      description: |-
+        * `csv` - csv
+        * `parquet` - parquet
+    GroupByEnum:
+      enum:
+      - model
+      - tool
+      - team
+      - none
+      type: string
+      description: |-
+        * `model` - model
+        * `tool` - tool
+        * `team` - team
+        * `none` - none
+    IngestKey:
+      type: object
+      description: The plaintext key is returned once, at issue, and never again.
+      properties:
+        key:
+          type: string
+        prefix:
+          type: string
+      required:
+      - key
+      - prefix
+    InstallStartResponse:
+      type: object
+      properties:
+        url:
+          type: string
+      required:
+      - url
+    Installation:
+      type: object
+      properties:
+        id:
+          type: integer
+        provider:
+          type: string
+        external_id:
+          type: string
+        display_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        last_synced_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_error:
+          type: string
+        repository_count:
+          type: integer
+          readOnly: true
+      required:
+      - created_at
+      - display_name
+      - external_id
+      - id
+      - last_error
+      - last_synced_at
+      - provider
+      - repository_count
+    InstallationCreateRequest:
+      type: object
+      description: |-
+        The Bitbucket/GitLab token form. GitHub is never created through this
+        endpoint -- it only ever arrives through the App install callback, which
+        is the one place that can prove the App was actually installed.
+      properties:
+        provider:
+          $ref: '#/components/schemas/ProviderEnum'
+        external_id:
+          type: string
+          minLength: 1
+          maxLength: 100
+        credentials:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 2000
+        display_name:
+          type: string
+          default: ''
+      required:
+      - credentials
+      - external_id
+      - provider
+    InstallationCreated:
+      type: object
+      properties:
+        installation:
+          $ref: '#/components/schemas/Installation'
+        webhook_secret:
+          type: string
+          nullable: true
+        webhook_url:
+          type: string
+      required:
+      - installation
+      - webhook_secret
+      - webhook_url
+    InstallationListResponse:
+      type: object
+      properties:
+        installations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Installation'
+      required:
+      - installations
+    InvitationResponse:
+      type: object
+      description: Never the token -- only what confirms the invite was created.
+      properties:
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+        tenant:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - email
+      - expires_at
+      - role
+      - tenant
+    InviteMemberRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          default: member
+      required:
+      - email
+    IssueKeyRequestRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+      - label
+    IssueReadApiKeyRequestRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+        expires_in_days:
+          type: integer
+          minimum: 1
+          nullable: true
+      required:
+      - label
+    IssuedReadApiKeyResponse:
+      type: object
+      description: |-
+        The raw key is shown here, once, and never appears in any other
+        response -- `ReadApiKeySerializer` above has no field for it.
+      properties:
+        key:
+          $ref: '#/components/schemas/ReadApiKey'
+        raw:
+          type: string
+      required:
+      - key
+      - raw
+    KindDb3Enum:
+      enum:
+      - email
+      - webhook
+      - slack
+      type: string
+      description: |-
+        * `email` - Email
+        * `webhook` - Webhook
+        * `slack` - Slack incoming webhook
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required:
+      - email
+      - password
+    MeResponse:
+      type: object
+      description: |-
+        Kept in sync with MeView.get() by hand -- there is no other check.
+
+        This drifted from the real response before: flat email/display_name here,
+        nested under `user` in practice; active_tenant declared as a bare string,
+        returned as a dict; role missing from the schema entirely. Anything
+        generated from it was wrong on four of five fields.
+        `test_the_response_declares_every_field_the_schema_promises` in
+        test_onboarding.py asserts the two agree, so the next drift fails a test
+        instead of shipping.
+      properties:
+        user:
+          $ref: '#/components/schemas/_User'
+        memberships:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Membership'
+        active_tenant:
+          allOf:
+          - $ref: '#/components/schemas/_TenantRef'
+          nullable: true
+        role:
+          type: string
+          nullable: true
+        policy:
+          allOf:
+          - $ref: '#/components/schemas/_Policy'
+          nullable: true
+        capabilities:
+          type: object
+          additionalProperties:
+            type: boolean
+        features:
+          type: object
+          additionalProperties:
+            type: boolean
+        plugin_features:
+          type: array
+          items:
+            type: string
+      required:
+      - active_tenant
+      - capabilities
+      - features
+      - memberships
+      - plugin_features
+      - policy
+      - role
+      - user
+    Member:
+      type: object
+      properties:
+        id:
+          type: integer
+        user:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        role:
+          type: string
+        team:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
+        source:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - id
+      - role
+      - source
+      - team
+      - user
+    MethodEnum:
+      enum:
+      - password
+      - sso
+      type: string
+      description: |-
+        * `password` - password
+        * `sso` - sso
+    Metric:
+      type: object
+      description: The envelope every numeric field travels in. See CLAUDE.md invariant
+        6.
+      properties:
+        value:
+          type: integer
+          nullable: true
+          description: Null when suppressed.
+        unit:
+          type: string
+        attribution:
+          type: object
+          additionalProperties:
+            type: integer
+        estimated:
+          type: boolean
+        suppressed:
+          type: boolean
+      required:
+      - estimated
+      - suppressed
+      - unit
+      - value
+    MfaStatus:
+      type: object
+      properties:
+        totp_enabled:
+          type: boolean
+      required:
+      - totp_enabled
+    MfaVerifyRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+      required:
+      - code
+    ModelCompare:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelCompareRow'
+        min_requests:
+          type: integer
+          description: A model must clear this many requests in the window to get
+            its own row.
+        folded_models:
+          type: integer
+          description: How many below-floor models were folded into the __other__
+            row, if any.
+      required:
+      - folded_models
+      - min_requests
+      - results
+    ModelCompareRow:
+      type: object
+      description: |-
+        One model's spend and behaviour over the window. Model grain only --
+        see `analytics.queries.model_compare`'s docstring for why there is no
+        per-developer breakdown here.
+      properties:
+        model:
+          type: string
+          description: '`__other__` folds every model below `min_requests`.'
+        requests:
+          $ref: '#/components/schemas/Metric'
+        sessions:
+          $ref: '#/components/schemas/Metric'
+        cost:
+          $ref: '#/components/schemas/Metric'
+        cost_per_session:
+          $ref: '#/components/schemas/Metric'
+        input_tokens:
+          $ref: '#/components/schemas/Metric'
+        output_tokens:
+          $ref: '#/components/schemas/Metric'
+        cache_hit_rate:
+          allOf:
+          - $ref: '#/components/schemas/RatioMetric'
+          description: cache_read / (cache_read + input), 0-1. Excludes cache writes.
+        tool_calls_per_session:
+          $ref: '#/components/schemas/Metric'
+        tool_failure_rate:
+          allOf:
+          - $ref: '#/components/schemas/RatioMetric'
+          description: Real tool_result outcomes, not accept/reject decisions -- see
+            agg_session_tool_call, migration 0022.
+        edited_lines:
+          allOf:
+          - $ref: '#/components/schemas/Metric'
+          description: Null when this tenant does not collect line-edit ranges.
+        cost_per_edited_line:
+          allOf:
+          - $ref: '#/components/schemas/Metric'
+          description: Null alongside edited_lines.
+        avg_output_per_request:
+          $ref: '#/components/schemas/Metric'
+      required:
+      - avg_output_per_request
+      - cache_hit_rate
+      - cost
+      - cost_per_edited_line
+      - cost_per_session
+      - edited_lines
+      - input_tokens
+      - model
+      - output_tokens
+      - requests
+      - sessions
+      - tool_calls_per_session
+      - tool_failure_rate
+    NextClosable:
+      type: object
+      properties:
+        period:
+          type: string
+          description: YYYY-MM.
+        check:
+          $ref: '#/components/schemas/CloseCheck'
+      required:
+      - check
+      - period
+    NotificationLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        kind:
+          $ref: '#/components/schemas/NotificationLogKindEnum'
+        target_label:
+          type: string
+        sent_at:
+          type: string
+          format: date-time
+        success:
+          type: boolean
+        error:
+          type: string
+        payload_digest:
+          type: string
+      required:
+      - error
+      - id
+      - kind
+      - payload_digest
+      - sent_at
+      - success
+      - target_label
+    NotificationLogKindEnum:
+      enum:
+      - digest
+      - budget_alert
+      - test
+      - recommendation
+      type: string
+      description: |-
+        * `digest` - Weekly digest
+        * `budget_alert` - Budget alert
+        * `test` - Test notification
+        * `recommendation` - Recommendation digest
+    NotificationLogPage:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationLog'
+        next_before:
+          type: integer
+          nullable: true
+      required:
+      - events
+      - next_before
+    NotificationTarget:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/KindDb3Enum'
+        address:
+          type: string
+          maxLength: 500
+        has_secret:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        revoked_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - address
+      - created_at
+      - has_secret
+      - id
+      - kind
+      - revoked_at
+    Overview:
+      type: object
+      properties:
+        coverage:
+          $ref: '#/components/schemas/Coverage'
+        teams:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamRow'
+      required:
+      - coverage
+      - teams
+    PatchedBudgetRulePatchRequest:
+      type: object
+      properties:
+        threshold_usd_micros:
+          type: integer
+          minimum: 1
+        enabled:
+          type: boolean
+        target:
+          type: integer
+    PatchedDataPolicyRequest:
+      type: object
+      description: |-
+        Every field on DataPolicy, both directions.
+
+        One serializer for both GET and PATCH -- PATCH marks everything optional so
+        a partial update only touches the fields it names, and the model itself is
+        still the only place that carries defaults, so a field left out of a
+        request is left exactly as it was.
+      properties:
+        reporting_granularity:
+          $ref: '#/components/schemas/ReportingGranularityEnum'
+        min_group_size:
+          type: integer
+          minimum: 1
+        raw_event_retention_days:
+          type: integer
+          maximum: 90
+          minimum: 1
+        rollup_retention_days:
+          type: integer
+          maximum: 400
+          minimum: 1
+        fact_retention_days:
+          type: integer
+          maximum: 400
+          minimum: 1
+        collect_file_paths:
+          type: boolean
+        hash_file_paths:
+          type: boolean
+        collect_tool_details:
+          type: boolean
+        collect_prompts:
+          type: boolean
+        collect_line_attribution:
+          type: boolean
+        collect_local_repos:
+          type: boolean
+        collect_unknown_repos:
+          type: boolean
+        repo_allow:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 255
+          maxItems: 200
+        lawful_basis_note:
+          type: string
+        works_council_approved_at:
+          type: string
+          format: date-time
+          nullable: true
+    PatchedMemberUpdateRequest:
+      type: object
+      properties:
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        team:
+          type: integer
+          nullable: true
+    PatchedReportingRequest:
+      type: object
+      properties:
+        excluded_from_reporting:
+          type: boolean
+    PatchedVendorPlanPatchRequest:
+      type: object
+      properties:
+        provider:
+          type: string
+          minLength: 1
+          maxLength: 32
+        label:
+          type: string
+          minLength: 1
+          maxLength: 200
+        seats:
+          type: integer
+          minimum: 1
+        monthly_price_micros:
+          type: integer
+          minimum: 0
+        reset_day:
+          type: integer
+          maximum: 28
+          minimum: 1
+    PendingInvitation:
+      type: object
+      description: |-
+        Every field on a pending invitation except the token -- the one field
+        that would let the reader redeem someone else's invite.
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+        invited_by:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - email
+      - expires_at
+      - id
+      - invited_by
+      - role
+    PeriodCloseRequestRequest:
+      type: object
+      properties:
+        dry_run:
+          type: boolean
+          default: false
+        force:
+          type: boolean
+          default: false
+    PeriodList:
+      type: object
+      properties:
+        periods:
+          type: array
+          items:
+            $ref: '#/components/schemas/PeriodRow'
+        next_closable:
+          $ref: '#/components/schemas/NextClosable'
+      required:
+      - next_closable
+      - periods
+    PeriodRow:
+      type: object
+      properties:
+        period:
+          type: string
+          description: YYYY-MM.
+        closed_at:
+          type: string
+          format: date-time
+        closed_by:
+          type: string
+          nullable: true
+        ruleset_version:
+          type: integer
+        row_count:
+          type: integer
+        cost_usd_derived_micros:
+          allOf:
+          - $ref: '#/components/schemas/Metric'
+          description: What was signed off.
+        ledger_total_micros:
+          allOf:
+          - $ref: '#/components/schemas/Metric'
+          description: The signed total plus every restatement since -- the period
+            as it stands now.
+        restatements:
+          type: integer
+      required:
+      - closed_at
+      - closed_by
+      - cost_usd_derived_micros
+      - ledger_total_micros
+      - period
+      - restatements
+      - row_count
+      - ruleset_version
+    ProbeResult:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        hint:
+          type: string
+        detail:
+          type: object
+          additionalProperties: {}
+      required:
+      - detail
+      - hint
+      - ok
+    ProviderDescriptor:
+      type: object
+      description: |-
+        What an operator pastes into the provider's own app/webhook settings --
+        derived from `PUBLIC_BASE_URL`, never from the request `Host` header,
+        which a proxy can rewrite (see `docs/code-hosts.md`).
+      properties:
+        provider:
+          type: string
+        webhook_url:
+          type: string
+        callback_url:
+          type: string
+        configured:
+          type: boolean
+      required:
+      - configured
+      - provider
+      - webhook_url
+    ProviderDescriptorListResponse:
+      type: object
+      properties:
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderDescriptor'
+      required:
+      - providers
+    ProviderEnum:
+      enum:
+      - gitlab
+      - bitbucket
+      type: string
+      description: |-
+        * `gitlab` - gitlab
+        * `bitbucket` - bitbucket
+    ProviderReconciliation:
+      type: object
+      properties:
+        provider:
+          type: string
+        vendor_micros:
+          type: integer
+          nullable: true
+        derived_micros:
+          type: integer
+          nullable: true
+        delta_micros:
+          type: integer
+          nullable: true
+        rows:
+          type: integer
+        provisional:
+          type: boolean
+      required:
+      - delta_micros
+      - derived_micros
+      - provider
+      - provisional
+      - rows
+      - vendor_micros
+    PullRequestList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PullRequestRow'
+        coverage:
+          $ref: '#/components/schemas/Coverage'
+        total:
+          type: integer
+          description: Pull requests matching the window, before paging.
+        offset:
+          type: integer
+        limit:
+          type: integer
+      required:
+      - coverage
+      - limit
+      - offset
+      - results
+      - total
+    PullRequestRow:
+      type: object
+      properties:
+        pr_number:
+          type: integer
+        repo_key:
+          type: string
+        title:
+          type: string
+        branch:
+          type: string
+        state:
+          $ref: '#/components/schemas/StateEnum'
+        opened_at:
+          type: string
+          format: date-time
+        merged_at:
+          type: string
+          format: date-time
+          nullable: true
+        additions:
+          type: integer
+        deletions:
+          type: integer
+        changed_files:
+          type: integer
+        ai:
+          $ref: '#/components/schemas/AiUse'
+        sessions:
+          type: integer
+        developers:
+          type: integer
+        last_activity:
+          type: string
+          format: date-time
+          nullable: true
+        cost:
+          $ref: '#/components/schemas/Metric'
+        input_tokens:
+          $ref: '#/components/schemas/Metric'
+        output_tokens:
+          $ref: '#/components/schemas/Metric'
+      required:
+      - additions
+      - ai
+      - branch
+      - changed_files
+      - cost
+      - deletions
+      - developers
+      - input_tokens
+      - last_activity
+      - merged_at
+      - opened_at
+      - output_tokens
+      - pr_number
+      - repo_key
+      - sessions
+      - state
+      - title
+    QuotaMetric:
+      type: object
+      description: The envelope every numeric field travels in (CLAUDE.md invariant
+        6).
+      properties:
+        value:
+          type: number
+          format: double
+          nullable: true
+          description: Null when nothing was measured.
+        unit:
+          type: string
+        attribution:
+          type: object
+          additionalProperties: {}
+        estimated:
+          type: boolean
+        suppressed:
+          type: boolean
+      required:
+      - estimated
+      - suppressed
+      - unit
+      - value
+    QuotaPace:
+      type: object
+      description: Linear-projection guardrails; see `quota.pace.compute_pace`.
+      properties:
+        expected_fraction:
+          type: number
+          format: double
+        delta_fraction:
+          type: number
+          format: double
+        projected_at_reset:
+          type: number
+          format: double
+        exhausts_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - delta_fraction
+      - exhausts_at
+      - expected_fraction
+      - projected_at_reset
+    QuotaResponse:
+      type: object
+      properties:
+        snapshots:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuotaSnapshot'
+      required:
+      - snapshots
+    QuotaSnapshot:
+      type: object
+      description: One (provider, window_kind)'s most recently reported reading.
+      properties:
+        provider:
+          type: string
+        window_kind:
+          type: string
+        used:
+          $ref: '#/components/schemas/QuotaMetric'
+        limit:
+          $ref: '#/components/schemas/QuotaMetric'
+        resets_at:
+          type: string
+          format: date-time
+          nullable: true
+        captured_at:
+          type: string
+          format: date-time
+          nullable: true
+        source:
+          type: string
+        pace:
+          allOf:
+          - $ref: '#/components/schemas/QuotaPace'
+          nullable: true
+      required:
+      - captured_at
+      - limit
+      - pace
+      - provider
+      - resets_at
+      - source
+      - used
+      - window_kind
+    RatioMetric:
+      type: object
+      description: |-
+        The same envelope, for a 0-1 rate or a continuous average.
+
+        `Metric.value` is already typed `int | float | None`; only the schema
+        needed a second shape, because `MetricSerializer.value` is an
+        `IntegerField` for the (far more common) integer-count and integer-micros
+        fields, and a rate or an average is not, in general, a whole number.
+      properties:
+        value:
+          type: number
+          format: double
+          nullable: true
+          description: Null when nothing was measured.
+        unit:
+          type: string
+        attribution:
+          type: object
+          additionalProperties:
+            type: integer
+        estimated:
+          type: boolean
+        suppressed:
+          type: boolean
+      required:
+      - estimated
+      - suppressed
+      - unit
+      - value
+    ReadApiKey:
+      type: object
+      description: |-
+        Never `key_hash` -- the whole point of hashing it is that it does not
+        leave the server, and a serializer is the one place that promise is kept
+        or broken for every response this view will ever send.
+      properties:
+        id:
+          type: integer
+        label:
+          type: string
+        prefix:
+          type: string
+        created_by:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - created_at
+      - created_by
+      - expires_at
+      - id
+      - label
+      - last_used_at
+      - prefix
+      - revoked_at
+    RealmRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+      required:
+      - email
+    RealmResponse:
+      type: object
+      description: What the identifier-first login page routes on.
+      properties:
+        method:
+          $ref: '#/components/schemas/MethodEnum'
+        tenant:
+          type: string
+          nullable: true
+        provider:
+          type: string
+        start_url:
+          type: string
+        password_allowed:
+          type: boolean
+        social:
+          type: array
+          items:
+            type: string
+      required:
+      - method
+      - tenant
+    Recommendation:
+      type: object
+      properties:
+        id:
+          type: integer
+        kind:
+          $ref: '#/components/schemas/RecommendationKindEnum'
+        subject_kind:
+          $ref: '#/components/schemas/SubjectKindEnum'
+        subject_key:
+          type: string
+        window_start:
+          type: string
+          format: date
+        window_end:
+          type: string
+          format: date
+        basis:
+          $ref: '#/components/schemas/BasisEnum'
+        estimated_savings:
+          $ref: '#/components/schemas/RecommendationMetric'
+        evidence:
+          type: object
+          additionalProperties: {}
+        status:
+          $ref: '#/components/schemas/RecommendationStatusEnum'
+        verdict:
+          $ref: '#/components/schemas/VerdictEnum'
+        realized_savings:
+          allOf:
+          - $ref: '#/components/schemas/RecommendationMetric'
+          nullable: true
+        measured_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - basis
+      - created_at
+      - estimated_savings
+      - evidence
+      - id
+      - kind
+      - measured_at
+      - realized_savings
+      - status
+      - subject_key
+      - subject_kind
+      - verdict
+      - window_end
+      - window_start
+    RecommendationKindEnum:
+      enum:
+      - unpriced_models
+      - cache_bloat
+      - cost_outlier
+      - model_mix
+      - context_heavy
+      - idle_seats
+      type: string
+      description: |-
+        * `unpriced_models` - Unpriced models
+        * `cache_bloat` - Cache bloat
+        * `cost_outlier` - Cost outlier
+        * `model_mix` - Model mix
+        * `context_heavy` - Context heavy
+        * `idle_seats` - Idle seats
+    RecommendationList:
+      type: object
+      properties:
+        summary:
+          $ref: '#/components/schemas/RecommendationSummary'
+        recommendations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Recommendation'
+      required:
+      - recommendations
+      - summary
+    RecommendationMetric:
+      type: object
+      description: |-
+        `analytics.queries.Metric.as_dict()`. CLAUDE.md invariant 6: every
+        number in this API travels in this envelope, never bare.
+      properties:
+        value:
+          type: number
+          format: double
+          nullable: true
+        unit:
+          type: string
+        attribution:
+          type: object
+          additionalProperties:
+            type: integer
+        estimated:
+          type: boolean
+        suppressed:
+          type: boolean
+      required:
+      - estimated
+      - suppressed
+      - unit
+      - value
+    RecommendationStatusEnum:
+      enum:
+      - open
+      - acknowledged
+      - dismissed
+      - informational
+      type: string
+      description: |-
+        * `open` - Open
+        * `acknowledged` - Acknowledged
+        * `dismissed` - Dismissed
+        * `informational` - Informational
+    RecommendationStatusPatchRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/RecommendationStatusPatchStatusEnum'
+      required:
+      - status
+    RecommendationStatusPatchStatusEnum:
+      enum:
+      - open
+      - acknowledged
+      - dismissed
+      type: string
+      description: |-
+        * `open` - open
+        * `acknowledged` - acknowledged
+        * `dismissed` - dismissed
+    RecommendationSummary:
+      type: object
+      properties:
+        measured:
+          type: integer
+        estimated:
+          type: integer
+      required:
+      - estimated
+      - measured
+    RecommendationTestRequest:
+      type: object
+      properties:
+        target:
+          type: integer
+      required:
+      - target
+    RecommendationTestResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        error:
+          type: string
+      required:
+      - error
+      - success
+    ReconciliationResponse:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderReconciliation'
+      required:
+      - end
+      - providers
+      - start
+    Reporting:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        display_name:
+          type: string
+          readOnly: true
+        excluded_from_reporting:
+          type: boolean
+      required:
+      - display_name
+      - excluded_from_reporting
+      - id
+    ReportingGranularityEnum:
+      enum:
+      - individual
+      - team_only
+      type: string
+      description: |-
+        * `individual` - Individual
+        * `team_only` - Team only
+    Repository:
+      type: object
+      properties:
+        id:
+          type: integer
+        repo_key:
+          type: string
+        default_branch:
+          type: string
+        pull_request_count:
+          type: integer
+          readOnly: true
+      required:
+      - default_branch
+      - id
+      - pull_request_count
+      - repo_key
+    RepositoryContributor:
+      type: object
+      properties:
+        developer_id:
+          type: string
+        user_email:
+          type: string
+        avatar_url:
+          type: string
+          description: Portrait path, or empty when the UI should fall back to initials.
+      required:
+      - avatar_url
+      - developer_id
+      - user_email
+    RepositoryList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RepositoryRow'
+      required:
+      - results
+    RepositoryListResponse:
+      type: object
+      properties:
+        repositories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Repository'
+      required:
+      - repositories
+    RepositoryRow:
+      type: object
+      properties:
+        repo_key:
+          type: string
+        developers:
+          type: array
+          items:
+            $ref: '#/components/schemas/RepositoryContributor'
+          description: Biggest spender first, capped. Empty under a team-only policy.
+        developer_count:
+          type: integer
+          description: Every distinct developer on the repository, not just the ones
+            named above.
+        sessions:
+          type: integer
+        requests:
+          type: integer
+        pull_requests:
+          type: integer
+          description: Distinct PRs this work reached. Zero means it never became
+            one.
+        models:
+          type: array
+          items:
+            type: string
+        cost:
+          $ref: '#/components/schemas/Metric'
+        input_tokens:
+          $ref: '#/components/schemas/Metric'
+        output_tokens:
+          $ref: '#/components/schemas/Metric'
+        cache_read_tokens:
+          $ref: '#/components/schemas/Metric'
+      required:
+      - cache_read_tokens
+      - cost
+      - developer_count
+      - developers
+      - input_tokens
+      - models
+      - output_tokens
+      - pull_requests
+      - repo_key
+      - requests
+      - sessions
+    RoleEnum:
+      enum:
+      - owner
+      - admin
+      - team_lead
+      - member
+      - billing
+      type: string
+      description: |-
+        * `owner` - Owner
+        * `admin` - Admin
+        * `team_lead` - Team lead
+        * `member` - Member
+        * `billing` - Billing
+    ScopeKindEnum:
+      enum:
+      - org
+      - team
+      - repo
+      - developer
+      type: string
+      description: |-
+        * `org` - Whole organisation
+        * `team` - Team
+        * `repo` - Repository
+        * `developer` - Developer
+    Session:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        display_name:
+          type: string
+      required:
+      - display_name
+      - email
+    SessionContext:
+      type: object
+      description: Present only when the agent reports a context window at all.
+      properties:
+        window:
+          $ref: '#/components/schemas/Metric'
+        pressure_tokens:
+          $ref: '#/components/schemas/Metric'
+      required:
+      - pressure_tokens
+      - window
+    SessionList:
+      type: object
+      description: |-
+        `suppressed`/`reason` mirror `SessionPanelSerializer`: the shape never
+        changes, only whether `sessions` is populated -- see `SessionListView`.
+      properties:
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionRow'
+        suppressed:
+          type: boolean
+        reason:
+          type: string
+      required:
+      - sessions
+      - suppressed
+    SessionPanel:
+      type: object
+      description: |-
+        The stats-strip / context-meter / turn-timeline panel for one session.
+
+        `suppressed` and `reason` are set when the caller may not name this
+        session's developer (see `SessionDetailView`): every `Metric` field is
+        still present, but zeroed, and `timeline` is empty -- the same "shape
+        never changes, values do" convention as the rest of this module.
+      properties:
+        session_id:
+          type: string
+        repo_key:
+          type: string
+          nullable: true
+        branch:
+          type: string
+          nullable: true
+        tool:
+          type: string
+        models:
+          type: array
+          items:
+            type: string
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+        turns:
+          $ref: '#/components/schemas/Metric'
+        steps:
+          $ref: '#/components/schemas/Metric'
+        requests:
+          $ref: '#/components/schemas/Metric'
+        llm_ms:
+          $ref: '#/components/schemas/Metric'
+        ttft_ms:
+          allOf:
+          - $ref: '#/components/schemas/Metric'
+          description: Omitted when no agent step reports it.
+        decode_ms:
+          allOf:
+          - $ref: '#/components/schemas/Metric'
+          description: Omitted when no agent step reports it.
+        tool_ms:
+          $ref: '#/components/schemas/Metric'
+        tokens:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Metric'
+        context:
+          allOf:
+          - $ref: '#/components/schemas/SessionContext'
+          description: Omitted when the agent never reports a context window.
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionTimelineEntry'
+        suppressed:
+          type: boolean
+        reason:
+          type: string
+      required:
+      - branch
+      - ended_at
+      - llm_ms
+      - models
+      - repo_key
+      - requests
+      - session_id
+      - started_at
+      - steps
+      - suppressed
+      - timeline
+      - tokens
+      - tool
+      - tool_ms
+      - turns
+    SessionRow:
+      type: object
+      description: One row of `GET /sessions`. See `SessionListSerializer` for the
+        envelope.
+      properties:
+        session_id:
+          type: string
+        tool:
+          type: string
+        developer_id:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+        models:
+          type: array
+          items:
+            type: string
+        requests:
+          $ref: '#/components/schemas/Metric'
+        tokens_total:
+          $ref: '#/components/schemas/Metric'
+        cost_usd_derived_micros:
+          $ref: '#/components/schemas/Metric'
+      required:
+      - cost_usd_derived_micros
+      - developer_id
+      - ended_at
+      - models
+      - requests
+      - session_id
+      - started_at
+      - tokens_total
+      - tool
+    SessionTimelineEntry:
+      type: object
+      description: One step (or, for a flat agent, one request) in a session's timeline.
+      properties:
+        turn:
+          type: integer
+        step:
+          type: integer
+        model:
+          type: string
+          nullable: true
+        provider:
+          type: string
+        llm_ms:
+          type: integer
+        ttft_ms:
+          type: integer
+          description: Omitted when the agent reports no first-token event.
+        tool_calls:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionToolCall'
+        tokens:
+          type: object
+          additionalProperties:
+            type: integer
+        ts:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - llm_ms
+      - model
+      - provider
+      - step
+      - tokens
+      - tool_calls
+      - turn
+    SessionToolCall:
+      type: object
+      properties:
+        name:
+          type: string
+        tool_ms:
+          type: integer
+        success:
+          type: boolean
+      required:
+      - name
+      - success
+      - tool_ms
+    SetupResponse:
+      type: object
+      properties:
+        agents:
+          type: array
+          items:
+            $ref: '#/components/schemas/_AgentDescriptor'
+      required:
+      - agents
+    ShapeEnum:
+      enum:
+      - solo
+      - organisation
+      type: string
+      description: |-
+        * `solo` - Solo
+        * `organisation` - Organisation
+    SignupRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+        shape:
+          $ref: '#/components/schemas/ShapeEnum'
+        organisation_name:
+          type: string
+          maxLength: 200
+      required:
+      - email
+      - password
+      - shape
+    SignupResponse:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        display_name:
+          type: string
+        tenant:
+          type: string
+      required:
+      - display_name
+      - email
+      - tenant
+    SpendFlow:
+      type: object
+      properties:
+        unit:
+          type: string
+        estimated:
+          type: boolean
+        window:
+          $ref: '#/components/schemas/SpendFlowWindow'
+        person:
+          $ref: '#/components/schemas/SpendFlowPerson'
+        agent:
+          $ref: '#/components/schemas/SpendFlowAgent'
+      required:
+      - agent
+      - estimated
+      - person
+      - unit
+      - window
+    SpendFlowAgent:
+      type: object
+      description: |-
+        No `suppressed` field anywhere in this block: agent spend is not
+        personal data and carries no privacy floor (docs/subject-model.md).
+      properties:
+        service_model:
+          $ref: '#/components/schemas/SpendFlowGraph'
+        service_repo:
+          $ref: '#/components/schemas/SpendFlowGraph'
+      required:
+      - service_model
+      - service_repo
+    SpendFlowGraph:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpendFlowNode'
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpendFlowLink'
+      required:
+      - links
+      - nodes
+    SpendFlowLink:
+      type: object
+      properties:
+        source:
+          type: string
+          description: A node id from the same flow's `nodes`.
+        target:
+          type: string
+          description: A node id from the same flow's `nodes`.
+        cost_usd_micros:
+          type: integer
+      required:
+      - cost_usd_micros
+      - source
+      - target
+    SpendFlowMode:
+      type: object
+      description: One suppressible mode of the person block -- see `Scope.individuals_allowed`.
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpendFlowNode'
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpendFlowLink'
+        suppressed:
+          type: boolean
+        reason:
+          type: string
+        detail:
+          type: string
+      required:
+      - links
+      - nodes
+      - suppressed
+    SpendFlowNode:
+      type: object
+      properties:
+        id:
+          type: string
+          description: '`<kind>:<name>`, unique across the whole flow.'
+        kind:
+          type: string
+        label:
+          type: string
+        cost_usd_micros:
+          type: integer
+      required:
+      - cost_usd_micros
+      - id
+      - kind
+      - label
+    SpendFlowPerson:
+      type: object
+      properties:
+        model_repo:
+          $ref: '#/components/schemas/SpendFlowMode'
+        developer_repo:
+          $ref: '#/components/schemas/SpendFlowMode'
+      required:
+      - developer_repo
+      - model_repo
+    SpendFlowWindow:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+      required:
+      - end
+      - start
+    StateEnum:
+      enum:
+      - open
+      - merged
+      - closed
+      type: string
+      description: |-
+        * `open` - open
+        * `merged` - merged
+        * `closed` - closed
+    SubjectDetail:
+      type: object
+      properties:
+        repo_key:
+          type: string
+        pr_number:
+          type: integer
+          nullable: true
+        contributors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Contributor'
+        models:
+          type: array
+          items:
+            type: string
+        billed_cost:
+          allOf:
+          - $ref: '#/components/schemas/Metric'
+          description: Money that was actually invoiced.
+        seat_covered_cost:
+          allOf:
+          - $ref: '#/components/schemas/Metric'
+          description: What the same work would have cost at API rates. The saving
+            when everyone involved is on a subscription seat.
+        everyone_on_seats:
+          type: boolean
+        tokens:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Metric'
+        requests:
+          type: integer
+        ai_files:
+          $ref: '#/components/schemas/AiFileShare'
+        ai_lines:
+          $ref: '#/components/schemas/AiLineShare'
+      required:
+      - ai_files
+      - ai_lines
+      - billed_cost
+      - contributors
+      - everyone_on_seats
+      - models
+      - pr_number
+      - repo_key
+      - requests
+      - seat_covered_cost
+      - tokens
+    SubjectKindEnum:
+      enum:
+      - org
+      - team
+      - repo
+      - model
+      - seat
+      type: string
+      description: |-
+        * `org` - Organisation
+        * `team` - Team
+        * `repo` - Repository
+        * `model` - Model
+        * `seat` - Seats
+    SwitchTenantRequestRequest:
+      type: object
+      properties:
+        active_tenant:
+          type: string
+          minLength: 1
+          pattern: ^[-a-zA-Z0-9_]+$
+      required:
+      - active_tenant
+    TeamList:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamRow'
+        min_group_size:
+          type: integer
+      required:
+      - min_group_size
+      - results
+    TeamOption:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
+    TeamRow:
+      type: object
+      properties:
+        team_id:
+          type: string
+        developers:
+          type: integer
+        sessions:
+          type: integer
+        requests:
+          type: integer
+        cost:
+          allOf:
+          - $ref: '#/components/schemas/Metric'
+          description: Metered spend only; excludes seat-covered usage.
+        seat_covered_cost:
+          allOf:
+          - $ref: '#/components/schemas/Metric'
+          description: Usage a subscription seat already paid for. Priced for comparison;
+            adding it to `cost` yields a total matching no invoice.
+        direct_cost:
+          $ref: '#/components/schemas/Metric'
+        shared_cost:
+          $ref: '#/components/schemas/Metric'
+        shared_method:
+          type: string
+          nullable: true
+        input_tokens:
+          $ref: '#/components/schemas/Metric'
+        output_tokens:
+          $ref: '#/components/schemas/Metric'
+      required:
+      - cost
+      - developers
+      - input_tokens
+      - output_tokens
+      - requests
+      - sessions
+      - team_id
+    ToolAcceptance:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToolAcceptanceRow'
+      required:
+      - results
+    ToolAcceptanceRow:
+      type: object
+      properties:
+        tool_name:
+          type: string
+        accepted:
+          type: integer
+        rejected:
+          type: integer
+        accept_rate:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - accept_rate
+      - accepted
+      - rejected
+      - tool_name
+    TotpActivateRequestRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 32
+    TotpProvisioning:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        secret:
+          type: string
+        otpauth_url:
+          type: string
+      required:
+      - enabled
+    UnpricedModel:
+      type: object
+      description: One model this tenant ran that the price book has no rate for.
+      properties:
+        provider:
+          type: string
+        model:
+          type: string
+        first_seen_at:
+          type: string
+          format: date-time
+      required:
+      - first_seen_at
+      - model
+      - provider
+    Unresolved:
+      type: object
+      description: One account the ladder declined to place, and why.
+      properties:
+        account_id:
+          type: integer
+        kind:
+          type: string
+        value:
+          type: string
+        source:
+          type: string
+        full_name:
+          type: string
+        first_seen_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+        attempts:
+          type: integer
+        evidence: {}
+        proposal:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
+      required:
+      - account_id
+      - attempts
+      - evidence
+      - first_seen_at
+      - full_name
+      - kind
+      - last_seen_at
+      - proposal
+      - source
+      - value
+    UserSession:
+      type: object
+      properties:
+        id:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+        user_agent:
+          type: string
+        ip_address:
+          type: string
+          nullable: true
+        current:
+          type: boolean
+      required:
+      - created_at
+      - current
+      - id
+      - ip_address
+      - last_seen_at
+      - user_agent
+    UserSessionList:
+      type: object
+      properties:
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSession'
+      required:
+      - sessions
+    VendorPlan:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        provider:
+          type: string
+          maxLength: 32
+        label:
+          type: string
+          maxLength: 200
+        seats:
+          type: integer
+          minimum: 1
+        monthly_price_micros:
+          type: integer
+          minimum: 0
+        reset_day:
+          type: integer
+          maximum: 28
+          minimum: 1
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - label
+      - monthly_price_micros
+      - provider
+      - reset_day
+      - seats
+    VendorPlanRequest:
+      type: object
+      properties:
+        provider:
+          type: string
+          minLength: 1
+          maxLength: 32
+        label:
+          type: string
+          minLength: 1
+          maxLength: 200
+        seats:
+          type: integer
+          minimum: 1
+        monthly_price_micros:
+          type: integer
+          minimum: 0
+        reset_day:
+          type: integer
+          maximum: 28
+          minimum: 1
+      required:
+      - label
+      - monthly_price_micros
+      - provider
+      - reset_day
+      - seats
+    VerdictEnum:
+      enum:
+      - pending
+      - realized
+      - partial
+      - no_effect
+      - not_measurable
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `realized` - Realized
+        * `partial` - Partial
+        * `no_effect` - No effect
+        * `not_measurable` - Not measurable
+    VerifyEmailRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+      required:
+      - token
+    VerifyEmailResponse:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        verified:
+          type: boolean
+      required:
+      - email
+      - verified
+    VerifyRequestRequest:
+      type: object
+      properties:
+        session_id:
+          type: string
+    VerifyResponse:
+      type: object
+      description: 'Hints, not booleans: every failure here is silent by design.'
+      properties:
+        waiting:
+          type: boolean
+        checks:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/_Check'
+      required:
+      - checks
+      - waiting
+    WebhookSecret:
+      type: object
+      description: |-
+        Returned exactly once, from `create` and from `rotate-secret` -- never
+        from a list or detail read, because there is nothing to decrypt it back
+        into after that first response.
+      properties:
+        webhook_secret:
+          type: string
+      required:
+      - webhook_secret
+    WindowEnum:
+      enum:
+      - day
+      - week
+      - month
+      type: string
+      description: |-
+        * `day` - Day
+        * `week` - Week
+        * `month` - Month
+    _AgentDescriptor:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        supported:
+          type: boolean
+        reason:
+          type: string
+        steps:
+          type: array
+          items:
+            type: string
+        snippets:
+          type: array
+          items:
+            $ref: '#/components/schemas/_Snippet'
+        notes:
+          type: array
+          items:
+            type: string
+      required:
+      - key
+      - label
+      - supported
+    _Check:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        last_seen:
+          type: string
+          format: date-time
+          nullable: true
+        hint:
+          type: string
+      required:
+      - ok
+    _Membership:
+      type: object
+      properties:
+        tenant:
+          $ref: '#/components/schemas/_TenantRef'
+        role:
+          type: string
+        team:
+          allOf:
+          - $ref: '#/components/schemas/_TeamRef'
+          nullable: true
+        source:
+          type: string
+      required:
+      - role
+      - source
+      - team
+      - tenant
+    _Policy:
+      type: object
+      description: |-
+        The fields a client needs to render its own posture, not the whole row.
+
+        Retention days and the lawful-basis note are for a settings screen an admin
+        reaches through IsTenantOwner, not for every member's bootstrap payload.
+      properties:
+        reporting_granularity:
+          type: string
+        min_group_size:
+          type: integer
+        collect_line_attribution:
+          type: boolean
+      required:
+      - collect_line_attribution
+      - min_group_size
+      - reporting_granularity
+    _Snippet:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        language:
+          type: string
+        content:
+          type: string
+      required:
+      - content
+      - id
+      - label
+      - language
+    _TeamRef:
+      type: object
+      properties:
+        external_id:
+          type: string
+        name:
+          type: string
+      required:
+      - external_id
+      - name
+    _TenantRef:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+      required:
+      - name
+      - slug
+    _User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+        display_name:
+          type: string
+      required:
+      - display_name
+      - email
+      - id
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: tokenomics_session
+    ingestKey:
+      type: http
+      scheme: bearer
+      description: Append-only key, prefix `al_ingest_`. Lives on every developer
+        machine in the organisation, so it grants no read access.
+    readApiKey:
+      type: http
+      scheme: bearer
+      description: Read-only key, prefix `al_read_`. Separate namespace from ingest
+        keys so a leaked dashboard credential cannot forge telemetry.

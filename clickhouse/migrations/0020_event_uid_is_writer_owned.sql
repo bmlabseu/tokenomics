@@ -1,0 +1,28 @@
+-- Event-path row identity becomes deterministic at the writer, not a random
+-- default at the database.
+--
+-- `event_raw.event_uid` has defaulted to generateUUIDv4() since 0002, and the
+-- fact table inherits it verbatim through mv_api_request. Two consequences:
+--
+--   1. A batch the writer replays after a crash-between-insert-and-ack (the
+--      failure the writer's own comment says dedup-on-request_id covers)
+--      produces a *different* UUID, so the duplicate is a distinct row and
+--      double-counts the same billed request. The promised dedup never existed
+--      on the event path.
+--   2. `restate_metric_origin` relies on "a blank-origin fact row is event-
+--      derived iff its request_uid is among event_raw.event_uid" -- a property
+--      only true because mv_api_request copies the uid verbatim, not because
+--      the uid means anything.
+--
+-- The writer (otlp_writer._stable_event_uid) now stamps the uid from stable
+-- fields, exactly as migration 0018 did for the metric path. This migration
+-- removes the random default so an event row written without an explicit uid --
+-- an older release mid-rolling-deploy, or a future caller -- is recognisable as
+-- the zero UUID and counted, instead of silently landing with an identity that
+-- cannot be reconciled by replay.
+--
+-- Existing rows keep the UUID they were written with: nothing can reconstruct a
+-- random id, and the invariant "sum of parts == invoice" is preserved by never
+-- pretending the past was deduplicated when it was not.
+
+ALTER TABLE tokenomics.event_raw MODIFY COLUMN event_uid UUID DEFAULT toUUID('00000000-0000-0000-0000-000000000000');

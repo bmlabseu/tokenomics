@@ -1,0 +1,34 @@
+/* Inter for the interface, Outfit for display headings, Geist Mono for code.
+ * All self-hosted: the two @fontsource packages are bundled by Vite and the
+ * mono woff2 is vendored. No CDN: a font request to a third party on a page
+ * showing a customer's spend is a data leak with a typographic excuse.
+ * Licensed SIL OFL 1.1 -- see src/assets/fonts/LICENSE.md. */
+
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/outfit/wght.css';
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../assets/fonts/GeistMono-Variable.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Named `--ff-*` and `--fs-*` rather than `--font-*` and `--text-*`, which are
+ * Tailwind's own theme namespaces: mapping `--text-xs: var(--fs-xs)` inside
+ * `@theme` is circular and only resolves by accident of layer order. */
+:root {
+  --ff-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --ff-display: 'Outfit Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --ff-mono: 'Geist Mono', ui-monospace, 'SF Mono', monospace;
+
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-base: 13px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+  --fs-2xl: 26px;
+  --fs-3xl: 34px;
+}

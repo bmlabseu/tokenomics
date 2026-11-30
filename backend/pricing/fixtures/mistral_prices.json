@@ -1,0 +1,95 @@
+{
+  "provider": "mistral",
+  "source": "https://mistral.ai/pricing/api retrieved 2026-08-18",
+  "note": [
+    "Verified against the vendor's own published page on 2026-08-18; the URL is",
+    "in `source`. Figures are the standard pay-as-you-go rates.",
+    "Anthropic does not publish per-model effective dates and neither do these",
+    "vendors, so valid_from is a conservative floor rather than a verified",
+    "changeover date. A price change must be added as a new row with its own",
+    "valid_from and a valid_to on this one -- editing a number in place would",
+    "silently restate closed months.",
+    "Models are matched by trailing-* prefix so a dated or suffixed snapshot of a",
+    "known family resolves; patterns are deliberately per-family so an unreleased",
+    "model surfaces as unpriced rather than inheriting a retired rate.",
+    "Mistral discounts a cached input token by 90% and batch by 50%. The cache",
+    "discount is expressed as a rate here (0.1x input); batch is a multiplier",
+    "and lives in pricing.lookup with the other uniform modifiers.",
+    "Embedding models are omitted: they have no output rate and no agent emits",
+    "them as chat usage."
+  ],
+  "prices": [
+    {
+      "model": "mistral-medium*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "1.50",
+        "output": "7.50",
+        "cache_read": "0.15"
+      }
+    },
+    {
+      "model": "mistral-small*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.15",
+        "output": "0.60",
+        "cache_read": "0.015"
+      }
+    },
+    {
+      "model": "mistral-large*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.50",
+        "output": "1.50",
+        "cache_read": "0.05"
+      }
+    },
+    {
+      "model": "zai-glm-5-2*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "1.40",
+        "output": "4.40",
+        "cache_read": "0.14"
+      }
+    },
+    {
+      "model": "codestral*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.30",
+        "output": "0.90",
+        "cache_read": "0.03"
+      }
+    },
+    {
+      "model": "ministral-3b*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.10",
+        "output": "0.10",
+        "cache_read": "0.01"
+      }
+    },
+    {
+      "model": "ministral-8b*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.15",
+        "output": "0.15",
+        "cache_read": "0.015"
+      }
+    },
+    {
+      "model": "ministral-14b*",
+      "valid_from": "2025-01-01",
+      "usd_per_million_tokens": {
+        "input": "0.20",
+        "output": "0.20",
+        "cache_read": "0.02"
+      }
+    }
+  ]
+}

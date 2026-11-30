@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tokenomics — the system of record for AI engineering spend</title>
+    <meta
+      name="description"
+      content="Adoption, cost and output for every AI agent your teams run, itemised per developer, project and pull request."
+    />
+    <meta name="color-scheme" content="light" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/styles.css" />
+  </head>
+
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav" id="nav">
+      <div class="shell nav__inner">
+        <a class="brand" href="#top">
+          <span class="brand__mark" aria-hidden="true"></span>
+          <span>Tokenomics</span>
+        </a>
+        <nav class="nav__links" aria-label="Primary">
+          <a href="#platform">Platform</a>
+          <a href="#attribution">Attribution</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#deployment">Deployment</a>
+        </nav>
+        <div class="nav__cta">
+          <a class="btn btn--quiet" href="#demo">Sign in</a>
+          <a class="btn btn--solid" href="#demo">Book a demo</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ── Hero ──────────────────────────────────────────────────────── -->
+      <section class="hero" id="top">
+
+        <div class="shell">
+          <p class="badge">Every coding agent, priced the same way</p>
+          <h1 class="display">
+            AI spend, itemised<br />
+            <em class="serif">down to the pull request.</em>
+          </h1>
+
+          <p class="lede">
+            Tokenomics is the system of record for AI engineering. Adoption, cost and output
+            for every agent your teams run: Claude Code, Codex, Cursor, Gemini, and the
+            ones you built yourself. All priced the same way, all tied to the work.
+          </p>
+
+          <div class="actions">
+            <a class="btn btn--solid btn--lg" href="#demo">Book a demo</a>
+            <a class="btn btn--line btn--lg" href="#platform">Explore the platform</a>
+          </div>
+
+          <p class="micro">Runs in your cloud or ours. Code never leaves your machines.</p>
+        </div>
+
+        <!-- Tilts back and flattens as the page scrolls. Base state is flat, so a
+             browser without scroll timelines or JS still gets a finished hero. -->
+        <div class="stage">
+          <div class="frame" id="heroFrame">
+            <div class="frame__bar" aria-hidden="true">
+              <span class="frame__dots"><i></i><i></i><i></i></span>
+              <span class="frame__url">app.tokenomics.dev/repositories</span>
+            </div>
+            <video
+              class="frame__video"
+              autoplay
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              poster="assets/media/poster.webp"
+              width="1280"
+              height="800"
+              aria-label="The Tokenomics dashboard: total spend, cost by model over time, spend per repository, and per-pull-request attribution."
+            >
+              <source src="assets/media/demo.webm" type="video/webm" />
+              <source src="assets/media/demo.mp4" type="video/mp4" />
+            </video>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Manifesto ─────────────────────────────────────────────────── -->
+      <section class="manifesto">
+        <div class="shell">
+          <p class="manifesto__text">
+            <strong>Numbers you can defend.</strong> AI spend is the fastest-growing line
+            on the engineering budget, and the least explained. Tokenomics measures it from the
+            work your teams actually ship, so when finance asks what the agents did for
+            the money, you have the row, not a guess.
+          </p>
+        </div>
+      </section>
+
+      <!-- ── Platform ──────────────────────────────────────────────────── -->
+      <section class="band band--tint" id="platform">
+        <div class="shell">
+          <header class="sect">
+            <div>
+              <p class="eyebrow">Platform</p>
+              <h2 class="h2">Your AI operation, in numbers.</h2>
+            </div>
+            <p class="body">
+              Adoption by team, cost by developer and agent, how much of what you shipped
+              an agent helped write, and what your subscriptions are actually worth.
+            </p>
+          </header>
+
+          <div class="bento" data-reveal>
+            <!-- 01 ─ adoption over time -->
+            <article class="pane pane--a">
+              <div class="pane__top">
+                <h3>See who actually ships with AI</h3>
+                <span class="pill">last 12 weeks</span>
+              </div>
+              <p class="stat">
+                <b data-count="82" data-suffix="%">82%</b>
+                <span>of engineers ran an agent this week</span>
+              </p>
+              <svg class="line" viewBox="0 0 620 172" role="img"
+                   aria-label="Share of engineers running an agent each week, rising across three projects over twelve weeks">
+                <defs>
+                  <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="var(--acc)" stop-opacity=".14" />
+                    <stop offset="100%" stop-color="var(--acc)" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <line class="grid" x1="6" y1="150" x2="614" y2="150" />
+                <line class="grid" x1="6" y1="104" x2="614" y2="104" />
+                <line class="grid" x1="6" y1="58" x2="614" y2="58" />
+                <line class="grid" x1="6" y1="12" x2="614" y2="12" />
+                <path class="area" d="M 6.0 97.6 C 15.2 96.2, 42.8 91.3, 61.3 89.3 C 79.7 87.2, 98.1 87.0, 116.5 85.1 C 135.0 83.3, 153.4 80.3, 171.8 78.2 C 190.2 76.2, 208.7 74.1, 227.1 72.7 C 245.5 71.3, 263.9 71.6, 282.4 70.0 C 300.8 68.4, 319.2 65.4, 337.6 63.1 C 356.1 60.8, 374.5 58.0, 392.9 56.2 C 411.3 54.3, 429.8 53.4, 448.2 52.0 C 466.6 50.6, 485.0 49.7, 503.5 47.9 C 521.9 46.0, 540.3 42.8, 558.7 41.0 C 577.2 39.1, 604.8 37.5, 614.0 36.8 L 614.0 150.0 L 6.0 150.0 Z" fill="url(#fade)" />
+                <path class="ln ln--s1" pathLength="1" d="M 6.0 97.6 C 15.2 96.2, 42.8 91.3, 61.3 89.3 C 79.7 87.2, 98.1 87.0, 116.5 85.1 C 135.0 83.3, 153.4 80.3, 171.8 78.2 C 190.2 76.2, 208.7 74.1, 227.1 72.7 C 245.5 71.3, 263.9 71.6, 282.4 70.0 C 300.8 68.4, 319.2 65.4, 337.6 63.1 C 356.1 60.8, 374.5 58.0, 392.9 56.2 C 411.3 54.3, 429.8 53.4, 448.2 52.0 C 466.6 50.6, 485.0 49.7, 503.5 47.9 C 521.9 46.0, 540.3 42.8, 558.7 41.0 C 577.2 39.1, 604.8 37.5, 614.0 36.8" />
+                <path class="ln ln--s2" pathLength="1" d="M 6.0 108.6 C 15.2 107.9, 42.8 105.8, 61.3 104.5 C 79.7 103.1, 98.1 100.5, 116.5 100.3 C 135.0 100.1, 153.4 104.2, 171.8 103.1 C 190.2 101.9, 208.7 96.0, 227.1 93.4 C 245.5 90.9, 263.9 89.5, 282.4 87.9 C 300.8 86.3, 319.2 85.4, 337.6 83.8 C 356.1 82.2, 374.5 79.8, 392.9 78.2 C 411.3 76.6, 429.8 75.7, 448.2 74.1 C 466.6 72.5, 485.0 70.2, 503.5 68.6 C 521.9 67.0, 540.3 66.0, 558.7 64.4 C 577.2 62.8, 604.8 59.8, 614.0 58.9" />
+                <path class="ln ln--s3" pathLength="1" d="M 6.0 119.6 C 15.2 119.0, 42.8 116.0, 61.3 115.5 C 79.7 115.0, 98.1 117.8, 116.5 116.9 C 135.0 116.0, 153.4 111.6, 171.8 110.0 C 190.2 108.4, 208.7 107.5, 227.1 107.2 C 245.5 107.0, 263.9 109.5, 282.4 108.6 C 300.8 107.7, 319.2 103.5, 337.6 101.7 C 356.1 99.9, 374.5 98.9, 392.9 97.6 C 411.3 96.2, 429.8 94.6, 448.2 93.4 C 466.6 92.3, 485.0 91.8, 503.5 90.7 C 521.9 89.5, 540.3 87.9, 558.7 86.5 C 577.2 85.1, 604.8 83.1, 614.0 82.4" />
+                <circle class="dot dot--s1" cx="614.0" cy="36.8" r="3.5" />
+                <circle class="dot dot--s2" cx="614.0" cy="58.9" r="3.5" />
+                <circle class="dot dot--s3" cx="614.0" cy="82.4" r="3.5" />
+              </svg>
+              <div class="key">
+                <span><i class="sw sw--1"></i> checkout-api</span>
+                <span><i class="sw sw--2"></i> data-pipeline</span>
+                <span><i class="sw sw--3"></i> mobile-app</span>
+              </div>
+            </article>
+
+            <!-- 02 ─ spend per developer -->
+            <article class="pane pane--b">
+              <div class="pane__top">
+                <h3>Price every developer's month</h3>
+                <span class="pill">August</span>
+              </div>
+              <ul class="board">
+                <li>
+                  <i>AO</i><span>Ada Okonkwo</span>
+                  <u style="--w: 100%"></u><b>$1,204</b>
+                </li>
+                <li>
+                  <i>BV</i><span>Bram de Vries</span>
+                  <u style="--w: 82%"></u><b>$988</b>
+                </li>
+                <li>
+                  <i>DN</i><span>Dara Nolan</span>
+                  <u style="--w: 63%"></u><b>$754</b>
+                </li>
+                <li>
+                  <i>EF</i><span>Eli Fischer</span>
+                  <u style="--w: 48%"></u><b>$571</b>
+                </li>
+                <li class="board__seat">
+                  <i>CL</i><span>Chen Liu</span>
+                  <u style="--w: 34%"></u><b>on a seat</b>
+                </li>
+              </ul>
+              <p class="foot">Claude, Codex, Cursor, Bedrock and your own agents, priced alike.</p>
+            </article>
+
+            <!-- 03 ─ assisted code, rotating through projects -->
+            <article class="pane pane--c">
+              <div class="pane__top">
+                <h3>AI-assisted code</h3>
+                <span class="pill">this quarter</span>
+              </div>
+              <p class="sr">
+                AI-assisted code committed to checkout-api, 41% of 128,400 lines.
+                data-pipeline, 33% of 96,700 lines. mobile-app, 27% of 74,300 lines.
+                billing-service, 19% of 51,900 lines. All committed this quarter.
+              </p>
+              <p class="roll roll--num" aria-hidden="true">
+                <span>
+                  <em>41%</em>
+                  <em>33%</em>
+                  <em>27%</em>
+                  <em>19%</em>
+                  <em>41%</em>
+                </span>
+              </p>
+              <p class="pane__lead" aria-hidden="true">
+                committed to
+                <span class="roll roll--word">
+                  <span>
+                    <em>checkout-api</em>
+                    <em>data-pipeline</em>
+                    <em>mobile-app</em>
+                    <em>billing-service</em>
+                    <em>checkout-api</em>
+                  </span>
+                </span>
+              </p>
+              <p class="pane__cap" aria-hidden="true">
+                of
+                <span class="roll roll--fig">
+                  <span>
+                    <em>128,400</em>
+                    <em>96,700</em>
+                    <em>74,300</em>
+                    <em>51,900</em>
+                    <em>128,400</em>
+                  </span>
+                </span>
+                lines committed to the repository
+              </p>
+            </article>
+
+            <!-- 04 ─ what the seats are worth -->
+            <article class="pane pane--d">
+              <div class="pane__top">
+                <h3>Know what your seats are worth</h3>
+                <span class="pill">this month</span>
+              </div>
+              <div class="save">
+                <p class="stat stat--big">
+                  <b data-count="4740" data-prefix="$" data-group="1">$4,740</b>
+                  <span>more work than the seats cost, at the API rates you would
+                    otherwise pay</span>
+                </p>
+                <div class="bars">
+                  <div>
+                    <em>Work done on seats, at API rates</em>
+                    <u style="--w: 100%"></u>
+                    <b>$5,940</b>
+                  </div>
+                  <div>
+                    <em>What those seats cost you</em>
+                    <u class="u--alt" style="--w: 20%"></u>
+                    <b>$1,200</b>
+                  </div>
+                </div>
+                <p class="save__note">
+                  <b>4.9x</b> return on seat spend. Tokenomics prices seat work at API rates so
+                  you can see it, without folding it into a bill that never arrived.
+                </p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Attribution ───────────────────────────────────────────────── -->
+      <section class="band" id="attribution">
+        <div class="shell">
+          <header class="sect">
+            <div>
+              <p class="eyebrow">Attribution</p>
+              <h2 class="h2">From token to pull request.</h2>
+            </div>
+            <p class="body">
+              An agent bills a token stream. A repository merges a pull request. Nothing
+              connects the two, so Tokenomics rebuilds the join and grades its own confidence
+              in every row.
+            </p>
+          </header>
+
+          <ol class="steps">
+            <li>
+              <span class="steps__n">01</span>
+              <div>
+                <h3>Resolve the work on the machine</h3>
+                <p>
+                  A lightweight hook notes repository, branch and commit as the session
+                  runs. Bounded on every call, and it can never break a developer's
+                  session.
+                </p>
+              </div>
+            </li>
+            <li>
+              <span class="steps__n">02</span>
+              <div>
+                <h3>Keep a timeline, not a label</h3>
+                <p>
+                  Developers switch branches mid-session and work across monorepos.
+                  Pinning a session to the branch it started on produces numbers that
+                  look right and are wrong, so Tokenomics keeps the whole timeline.
+                </p>
+              </div>
+            </li>
+            <li>
+              <span class="steps__n">03</span>
+              <div>
+                <h3>Place every dollar in time</h3>
+                <p>
+                  Each billed request lands on the branch that was live at that instant,
+                  joined against the timeline rather than averaged over it.
+                </p>
+              </div>
+            </li>
+            <li>
+              <span class="steps__n">04</span>
+              <div>
+                <h3>Grade every answer</h3>
+                <p>
+                  Commit match is exact. Branch and time window is the workhorse. File
+                  overlap is weak, and says so. The grade travels with the number
+                  everywhere it is shown.
+                </p>
+                <p class="grades">
+                  <span class="g g--a">▮▮▮ exact</span>
+                  <span class="g g--b">▮▮▯ inferred</span>
+                  <span class="g g--c">▮▯▯ weak</span>
+                  <span class="g g--d">▯▯▯ unattributed</span>
+                </p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ── Privacy ───────────────────────────────────────────────────── -->
+      <section class="band band--tint" id="privacy">
+        <div class="shell split split--top">
+          <div class="note">
+            <p class="eyebrow">Privacy</p>
+            <h2 class="h3">Never your code.</h2>
+            <p class="body">
+              No prompts, no completions, no file contents. Capture flags stay off, and
+              ingest strips them again in case someone turned them on locally. Every
+              number on the dashboard comes from structural telemetry alone.
+            </p>
+          </div>
+          <div class="note">
+            <h2 class="h3">Reporting that holds up.</h2>
+            <p class="body">
+              Granularity and minimum group size are enforced in the query layer, not the
+              interface. A tenant set to team-level reporting is not one API call away
+              from individual data. That is what wins the works council conversation.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Deployment ────────────────────────────────────────────────── -->
+      <section class="band" id="deployment">
+        <div class="shell split">
+          <div>
+            <p class="eyebrow">Deployment</p>
+            <h2 class="h2">Runs where your data already lives.</h2>
+            <p class="body">
+              Managed by us, or deployed into your own cloud account. Four dependencies,
+              four processes, no orchestrator. The whole stack idles under a gigabyte.
+            </p>
+            <p class="body">
+              Spend exports as a FOCUS 1.4 dataset with columns for pull request, commit
+              and confidence, so your existing FinOps tooling finally learns what a PR is.
+            </p>
+          </div>
+
+          <ul class="specs">
+            <li><span>Deployment</span><b>Cloud or your VPC</b></li>
+            <li><span>Data stores</span><b>Postgres, Redis, ClickHouse, S3</b></li>
+            <li><span>Ingest</span><b>OTLP over HTTP</b></li>
+            <li><span>Agents</span><b>Claude Code, Codex, Cursor, Gemini, custom</b></li>
+            <li><span>Export</span><b>FOCUS 1.4</b></li>
+            <li><span>Content captured</span><b>None</b></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ── Pricing ───────────────────────────────────────────────────── -->
+      <section class="band band--tint" id="pricing">
+        <div class="shell">
+          <header class="sect">
+            <div>
+              <p class="eyebrow">Pricing</p>
+              <h2 class="h2">One line on your invoice.</h2>
+            </div>
+            <p class="body">
+              People are a flat seat, per month, everything included. Managed agents
+              meter on what they run, because a fleet is not a person. Nothing about
+              the measurement sits behind a gate.
+            </p>
+          </header>
+
+          <div class="plans">
+            <article class="plan">
+              <h3>Solo &amp; small teams</h3>
+              <p class="plan__price">
+                <b>&euro;7,99</b>
+                <span>/ seat / month</span>
+              </p>
+              <p class="plan__note">For solo developers and teams of up to three seats.</p>
+              <ul class="plan__list">
+                <li>Every agent, priced alike</li>
+                <li>Attribution down to the pull request</li>
+                <li>Seat-value reporting</li>
+                <li>No code content, ever</li>
+              </ul>
+              <a class="btn btn--line btn--lg" href="mailto:hello@tokenomics.dev?subject=Tokenomics%20solo">Start with your team</a>
+            </article>
+
+            <article class="plan plan--team">
+              <h3>Teams</h3>
+              <p class="plan__price">
+                <b>&euro;14,99</b>
+                <span>/ seat / month</span>
+              </p>
+              <p class="plan__note">From three seats. The whole ledger, for the whole organisation.</p>
+              <ul class="plan__list">
+                <li>Everything in Solo</li>
+                <li>Team and works-council reporting controls</li>
+                <li>Single Sign On &amp; SAML</li>
+                <li>FOCUS 1.4 export to your FinOps stack</li>
+              </ul>
+              <a class="btn btn--paper btn--lg" href="mailto:hello@tokenomics.dev?subject=Tokenomics%20teams">Book a demo</a>
+            </article>
+          </div>
+
+          <article class="meterline">
+            <div>
+              <h3>Managed agents</h3>
+              <p class="plan__note">
+                No per-agent fee, and no counting identities. Every seat adds to a pooled
+                allowance for your whole fleet, so two hundred quiet bots cost nothing
+                extra and a hot one pays for its velocity, not its name.
+              </p>
+            </div>
+            <p class="plan__price">
+              <b>25k</b>
+              <span>agent requests / seat / month</span>
+            </p>
+            <p class="meter__terms">
+              unlimited agents, pooled across the organisation<br />
+              then <b>&euro;4,99</b> per additional 100k requests
+            </p>
+          </article>
+
+          <p class="plans__foot">
+            Prefer it inside your own VPC? Same product, your infrastructure.
+            <a href="mailto:hello@tokenomics.dev?subject=Tokenomics%20self-hosted">Talk to us.</a>
+          </p>
+        </div>
+      </section>
+
+      <!-- ── CTA ───────────────────────────────────────────────────────── -->
+      <section class="cta" id="demo">
+        <div class="shell cta__inner">
+          <h2 class="display display--sm">
+            See last sprint, <em class="serif">itemised.</em>
+          </h2>
+          <p class="lede lede--tight">
+            Bring one repository. Twenty minutes later you will know what it cost, what
+            shipped, and how sure we are of every line.
+          </p>
+          <div class="actions actions--center">
+            <a class="btn btn--solid btn--lg" href="mailto:hello@tokenomics.dev?subject=Tokenomics%20demo">Book a demo</a>
+            <a class="btn btn--line btn--lg" href="mailto:hello@tokenomics.dev">Talk to us</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="shell footer__inner">
+        <a class="brand" href="#top">
+          <span class="brand__mark" aria-hidden="true"></span>
+          <span>Tokenomics</span>
+        </a>
+        <nav class="footer__links" aria-label="Footer">
+          <a href="#platform">Platform</a>
+          <a href="#attribution">Attribution</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#deployment">Deployment</a>
+          <a href="mailto:hello@tokenomics.dev">Contact</a>
+        </nav>
+        <p class="footer__legal">© 2026 Tokenomics. All rights reserved.</p>
+      </div>
+    </footer>
+
+    <script src="assets/hero.js" defer></script>
+  </body>
+</html>
