@@ -97,7 +97,7 @@ dev = [
     # CI's dependency-audit job: known-CVE scanning against this project's
     # resolved dependency set, non-blocking (continue-on-error) for its first
     # release per that job's own comment.
-    "pip-audit>=2.9.0",
+    "pip-audit>=2.10.1",
     "django-stubs[compatible-mypy]>=6.1.0",
     "djangorestframework-stubs>=3.18.0",
     "types-protobuf>=7.35.1.20260822",
