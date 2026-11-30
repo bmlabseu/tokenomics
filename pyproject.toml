@@ -41,7 +41,7 @@ dependencies = [
     # OTLP receiver. opentelemetry-proto brings the generated protobuf modules;
     # we decode with them directly rather than running a collector.
     "opentelemetry-proto>=1.29",
-    "protobuf>=7.35.1",
+    "protobuf>=7.36.2",
 
     "clickhouse-connect>=0.8",
     "httpx>=0.28",
