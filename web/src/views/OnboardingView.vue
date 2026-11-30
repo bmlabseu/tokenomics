@@ -221,9 +221,11 @@ function snippetFor(agent: AgentDescriptor, id: string): Snippet | undefined {
                   </div>
                 </AppPanel>
 
-                <ul v-if="agent.notes.length" class="notes">
-                  <li v-for="(note, index) in agent.notes" :key="index">{{ note }}</li>
-                </ul>
+                <AppPanel v-if="agent.notes.length" title="Good to know">
+                  <ul class="notes">
+                    <li v-for="(note, index) in agent.notes" :key="index">{{ note }}</li>
+                  </ul>
+                </AppPanel>
 
                 <AppPanel title="Verify">
                   <div v-if="agent.verify.command" class="mb-4 flex items-center gap-2">
@@ -284,10 +286,12 @@ function snippetFor(agent: AgentDescriptor, id: string): Snippet | undefined {
   white-space: nowrap;
 }
 
+/* Chips that wrap as whole items: fifteen agents never fit one underlined
+ * row, and squeezing them broke every name across two lines. */
 .tab-list {
   display: flex;
-  gap: 2px;
-  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .tab {
@@ -296,28 +300,37 @@ function snippetFor(agent: AgentDescriptor, id: string): Snippet | undefined {
   gap: 6px;
   height: 32px;
   padding: 0 12px;
-  margin-bottom: -1px;
-  border-bottom: 2px solid transparent;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink-muted);
   font-size: var(--fs-base);
+  white-space: nowrap;
+  transition:
+    background-color 120ms,
+    color 120ms,
+    box-shadow 120ms;
 }
 .tab:hover {
   color: var(--ink-strong);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .tab[data-state='active'] {
-  border-bottom-color: var(--accent);
+  background: rgb(var(--accent-rgb) / 0.14);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.55);
   color: var(--ink-strong);
   font-weight: 500;
 }
 
 .pill {
-  padding: 1px 5px;
-  border-radius: var(--r-xs);
+  padding: 1px 6px;
+  border-radius: 999px;
   background: var(--surface-inset);
   box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink-faint);
   font-size: var(--fs-xs);
   font-weight: 400;
+  white-space: nowrap;
 }
 
 .step {

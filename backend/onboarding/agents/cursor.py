@@ -52,7 +52,7 @@ def build(context: SetupContext) -> AgentDescriptor:
                 title="Copy the reader onto the machine running Cursor",
                 detail=(
                     "A single stdlib-only Python file. It never touches Cursor's live "
-                    "database -- it copies state.vscdb (and its -wal file) to a tempdir "
+                    "database — it copies state.vscdb (and its -wal file) to a tempdir "
                     "and reads that copy."
                 ),
             ),
@@ -100,7 +100,7 @@ def build(context: SetupContext) -> AgentDescriptor:
             "per-repo Cursor spend matters to you.",
             "Cursor stopped writing per-bubble token counts in its v3 storage format. "
             "Where that happens, the reader estimates tokens from the reply's character "
-            "count (roughly 4 characters per token) and marks the row estimated -- it "
+            "count (roughly 4 characters per token) and marks the row estimated — it "
             "never uploads the reply text itself, only the resulting count.",
             "Rows recovered from the older agentKv fallback carry no per-message "
             "timestamp; the reader stamps them with the database file's last-modified "

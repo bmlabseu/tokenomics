@@ -209,7 +209,8 @@ const teamsLink = computed(() => `/teams?org=${encodeURIComponent(slug.value)}`)
                        action, not a toggle: there is no "currently excluded"
                        state a still-visible row could ever be in. -->
                   <AppButton
-                    variant="danger"
+                    class="row-action"
+                    variant="ghost"
                     size="sm"
                     :loading="excludePending === row.developer_id"
                     @click="excludeFromReporting(row)"
@@ -234,6 +235,18 @@ const teamsLink = computed(() => `/teams?org=${encodeURIComponent(slug.value)}`)
 </template>
 
 <style scoped>
+/* A destructive action on every row reads as a wall of red. It shows on the
+ * row the pointer is on (or keyboard focus), and always on touch screens. */
+@media (hover: hover) {
+  .row-action {
+    opacity: 0;
+  }
+  tr:hover .row-action,
+  .row-action:focus-visible {
+    opacity: 1;
+  }
+}
+
 .th {
   height: 28px;
   padding: 0 10px;

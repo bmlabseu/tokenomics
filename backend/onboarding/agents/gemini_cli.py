@@ -80,7 +80,7 @@ def build(context: SetupContext) -> AgentDescriptor:
                 id="settings",
                 title=f"Write {SETTINGS_PATH}",
                 detail=(
-                    "Telemetry, non-interactive auth and hooks all live in this one file -- "
+                    "Telemetry, non-interactive auth and hooks all live in this one file — "
                     "there is no separate hooks.json."
                 ),
                 snippet_id="settings-json",
@@ -112,16 +112,16 @@ def build(context: SetupContext) -> AgentDescriptor:
             endpoint=context.verify_url,
         ),
         notes=[
-            "otlpEndpoint must be the bare endpoint with no /v1/logs suffix -- the exporter "
+            "otlpEndpoint must be the bare endpoint with no /v1/logs suffix — the exporter "
             "appends the per-signal path itself. An older release instead posted every "
             "signal to the bare endpoint (no suffix at all); either behaviour depends on the "
             "exact release, which is why the container test pins one and re-verifies it.",
-            "There is no settings.json field for OTLP headers -- export "
+            "There is no settings.json field for OTLP headers — export "
             "OTEL_EXPORTER_OTLP_HEADERS instead; the exporter is a standard OpenTelemetry "
             "HTTP exporter and reads it directly.",
             "logPrompts stays false. Prompt and response content stay off, and the receiver "
             "strips those attributes again if a developer turns them on locally.",
-            "security.auth.selectedType must be set explicitly for a non-interactive run -- "
+            "security.auth.selectedType must be set explicitly for a non-interactive run — "
             "otherwise Gemini CLI falls back to the interactive login flow and refuses an "
             "API key with no OTLP export at all.",
             "Gemini CLI makes a routing side-call (choosing 'flash' vs 'pro') ahead of the "

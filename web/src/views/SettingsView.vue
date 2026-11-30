@@ -415,7 +415,7 @@ function revokeApiKeyRow(id: number) {
           <AppPanel
             title="Security"
             subtitle="Two-factor authentication, password, and the sessions signed into this
-              account -- not scoped to this organisation, since one login covers every
+              account — not scoped to this organisation, since one login covers every
               organisation you belong to."
           >
             <SecurityPanel />
@@ -1037,7 +1037,7 @@ function revokeApiKeyRow(id: number) {
         v-if="isAdminOrOwner"
         title="Notifications"
         subtitle="A weekly digest and budget alerts by email, webhook or Slack. Admins and
-          owners only -- a notification target is a delivery credential, not a reporting choice."
+          owners only — a notification target is a delivery credential, not a reporting choice."
       >
         <NotificationsPanel :slug="slug" />
       </AppPanel>
@@ -1045,7 +1045,7 @@ function revokeApiKeyRow(id: number) {
       <AppPanel
         v-if="isAdminOrOwner"
         title="Vendor plans"
-        subtitle="What you pay a vendor for a subscription -- seats, price, and the cycle reset
+        subtitle="What you pay a vendor for a subscription — seats, price, and the cycle reset
           day. The Seats page shows each plan's cycle standing built from this."
       >
         <VendorPlansPanel :slug="slug" />
@@ -1055,7 +1055,7 @@ function revokeApiKeyRow(id: number) {
         v-if="isAdminOrOwner"
         title="Audit trail"
         subtitle="Every policy change, invitation, key rotation and identity edit, with who made
-          it and what changed. Read-only here -- there is nothing to configure, only to answer
+          it and what changed. Read-only here — there is nothing to configure, only to answer
           the question a DPA or works council eventually asks."
       >
         <AuditLog :slug="slug" />

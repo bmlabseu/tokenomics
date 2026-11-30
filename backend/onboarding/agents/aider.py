@@ -35,7 +35,7 @@ def build(context: SetupContext) -> AgentDescriptor:
         supported=False,
         reason=(
             "Aider's opt-in analytics (--analytics) speak PostHog's capture protocol, not OTLP, "
-            "and are keyed by an anonymous UUID4 with no git context at all -- there is no session "
+            "and are keyed by an anonymous UUID4 with no git context at all — there is no session "
             "id to join to a repository, branch or pull request even in principle, which is the "
             "whole basis of this product's attribution."
         ),
@@ -43,11 +43,11 @@ def build(context: SetupContext) -> AgentDescriptor:
         notes=[
             "Analytics are opt-in (--analytics) and can be pointed at a self-hosted PostHog "
             "(--analytics-posthog-project-api-key, --analytics-posthog-host), but that is a "
-            "different wire protocol from the OTLP this product terminates -- there is no "
+            "different wire protocol from the OTLP this product terminates — there is no "
             "dialect for a non-OTLP transport, only an agent-side adapter, and nothing in "
             "Aider's analytics carries git context to attribute against.",
             "Aider explicitly never collects code, chat messages, keys or personal info in its "
-            "analytics -- a real privacy property, just not one that produces a billable, "
+            "analytics — a real privacy property, just not one that produces a billable, "
             "attributable session the way this product needs.",
             "No hook or plugin mechanism exists for lifecycle events (session start, tool use, "
             "before/after edit).",

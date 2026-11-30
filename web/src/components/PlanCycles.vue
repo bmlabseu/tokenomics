@@ -74,7 +74,7 @@ function isRunningHot(plan: VendorPlanUsage): boolean {
         <p v-if="isRunningHot(plan)" class="mt-2 text-xs text-warning">
           Running ahead of pace
           <template v-if="plan.pace?.exhausts_at">
-            -- projected to pass the plan price around
+            — projected to pass the plan price around
             {{ formatTimestamp(plan.pace.exhausts_at) }}</template
           >.
         </p>

@@ -141,7 +141,7 @@ const rows = computed(() => sessionsQuery.data.value?.sessions ?? [])
             <div v-else class="mt-3 flex flex-col gap-3">
               <p class="text-sm text-muted">
                 Add this key to your authenticator app (Google Authenticator, 1Password, Authy).
-                There is no QR code here -- every authenticator app also accepts pasting the URI
+                There is no QR code here — every authenticator app also accepts pasting the URI
                 below directly, and rendering one as an image would mean pulling in a QR-encoding
                 dependency this build does not otherwise need.
               </p>

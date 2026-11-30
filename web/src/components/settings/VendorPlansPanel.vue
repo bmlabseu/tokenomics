@@ -122,7 +122,7 @@ function saveEdit(plan: VendorPlan) {
   <div>
     <h3 class="section-title">Vendor plans</h3>
     <p class="text-sm text-muted">
-      What you actually pay a vendor for a subscription -- seats, price per seat, and the day of
+      What you actually pay a vendor for a subscription — seats, price per seat, and the day of
       the month the vendor's own billing cycle resets. Used to show each plan's cycle standing on
       the Seats page, not to price anything.
     </p>

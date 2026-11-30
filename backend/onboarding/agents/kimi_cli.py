@@ -70,7 +70,7 @@ def build(context: SetupContext) -> AgentDescriptor:
                 id="hooks",
                 title=f"Append the [[hooks]] blocks to {CONFIG_PATH}",
                 detail=(
-                    "Kimi CLI has no plugin system -- these are the same shell hooks every "
+                    "Kimi CLI has no plugin system — these are the same shell hooks every "
                     "other agent here uses, plus one wired to a usage sidecar since Kimi CLI's "
                     "own hook payload carries no token counts."
                 ),
@@ -101,7 +101,7 @@ def build(context: SetupContext) -> AgentDescriptor:
         ),
         notes=[
             "Kimi CLI has no OpenTelemetry export. Usage comes from a sidecar that reads the "
-            "wire.jsonl transcript Kimi CLI already writes per session -- not an OTLP exporter, "
+            "wire.jsonl transcript Kimi CLI already writes per session — not an OTLP exporter, "
             "because Kimi CLI has none.",
             "Model and provider are resolved once per sidecar invocation from "
             "~/.kimi/config.toml's default_model. A session that switches models mid-run with "

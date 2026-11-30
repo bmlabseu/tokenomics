@@ -69,9 +69,9 @@ def build(context: SetupContext) -> AgentDescriptor:
                 title="Install the Tokenomics plugin",
                 detail=(
                     "Installs the git-context hooks and the usage helper together. Reasonix's "
-                    "install preview shows a FULL TRUST block for any plugin with a runtime -- "
+                    "install preview shows a FULL TRUST block for any plugin with a runtime — "
                     "the install itself is the authorization, there is no second confirmation "
-                    "prompt -- and the helper it names is observation-only standard-library "
+                    "prompt — and the helper it names is observation-only standard-library "
                     "Python, readable at the path shown."
                 ),
                 snippet_id="plugin-install",
@@ -81,7 +81,7 @@ def build(context: SetupContext) -> AgentDescriptor:
                 title="Or add hooks only",
                 detail=(
                     "Line attribution only. Reasonix's own hook payloads carry no token counts, "
-                    "so this path alone produces no cost -- for that you need the plugin above."
+                    "so this path alone produces no cost — for that you need the plugin above."
                 ),
                 snippet_id="settings-json",
             ),
@@ -107,7 +107,7 @@ def build(context: SetupContext) -> AgentDescriptor:
         verify=Verify(command='reasonix run --auto -p "say hello"', endpoint=context.verify_url),
         notes=[
             "Reasonix has no OpenTelemetry. Usage arrives through its extension protocol's "
-            "`provider.response` event, observed by the sidecar this plugin installs -- not "
+            "`provider.response` event, observed by the sidecar this plugin installs — not "
             "through an OTLP exporter, because Reasonix has none.",
             "Reasonix's own billing figures are never read. Cost is derived from Tokenomics's own "
             "dated price table, the same as every other agent.",
@@ -115,7 +115,7 @@ def build(context: SetupContext) -> AgentDescriptor:
             "moving one machine's Reasonix home does not split the hook config from the plugin.",
             "Reasonix does not read .claude/settings.json hooks, so a machine that also runs "
             "Claude Code will not double-report from this plugin.",
-            "Reasonix's agent.before_start event names a provider entry, not a model id -- the "
+            "Reasonix's agent.before_start event names a provider entry, not a model id — the "
             "sidecar resolves the model from config.toml/reasonix.toml, and an entry it cannot "
             "resolve lands unpriced (the provider name doubling as the model) rather than "
             "reporting zero.",

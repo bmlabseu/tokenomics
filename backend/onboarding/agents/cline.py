@@ -38,13 +38,13 @@ def build(context: SetupContext) -> AgentDescriptor:
         verify=Verify(endpoint=context.verify_url),
         notes=[
             "Cline does export metrics and structured logs over OpenTelemetry (traces are "
-            "documented as not yet implemented) -- real telemetry, unlike Cursor's "
+            "documented as not yet implemented) — real telemetry, unlike Cursor's "
             "server-side-only push, but gated behind Cline's own cloud dashboard rather "
             "than a per-machine config file.",
             "A live upstream issue (cline/cline#8586) reports CLINE_OTEL_RESOURCE_ATTRIBUTES not "
             "reaching a custom OTLP endpoint at all, so even the environment-variable path is not "
             "confirmed reliable as of this writing.",
-            "Re-evaluate if Cline ships a documented, per-machine OTLP configuration file -- the "
+            "Re-evaluate if Cline ships a documented, per-machine OTLP configuration file — the "
             "underlying signal already looks like it would fit this product's shape.",
         ],
     )

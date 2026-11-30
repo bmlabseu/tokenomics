@@ -127,7 +127,7 @@ function isRunningHot(snapshot: QuotaSnapshot): boolean {
             <p v-if="isRunningHot(snapshot)" class="mt-1 text-xs text-warning">
               Running ahead of pace
               <template v-if="snapshot.pace?.expected_fraction !== undefined">
-                -- expected {{ formatPercent((snapshot.pace?.expected_fraction ?? 0) * 100, 0) }},
+                — expected {{ formatPercent((snapshot.pace?.expected_fraction ?? 0) * 100, 0) }},
                 projecting
                 {{ formatPercent((snapshot.pace?.projected_at_reset ?? 0) * 100, 0) }} by
                 reset</template

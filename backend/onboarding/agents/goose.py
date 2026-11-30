@@ -98,7 +98,7 @@ def build(context: SetupContext) -> AgentDescriptor:
                 id="otel-env",
                 title="Export the OTLP endpoint and auth header",
                 detail=(
-                    "Goose speaks plain OTLP -- OTEL_EXPORTER_OTLP_ENDPOINT and "
+                    "Goose speaks plain OTLP — OTEL_EXPORTER_OTLP_ENDPOINT and "
                     "OTEL_EXPORTER_OTLP_HEADERS are enough, no config file. Usage arrives "
                     "on trace spans and is priced from Tokenomics's own book."
                 ),
@@ -151,14 +151,14 @@ def build(context: SetupContext) -> AgentDescriptor:
         notes=[
             "Goose's per-request usage (tokens, model, provider) rides on an OTLP trace "
             "span; Tokenomics decodes exactly that span into a billed request and derives cost "
-            "from its own dated price book -- Goose itself reports no cost figure.",
+            "from its own dated price book — Goose itself reports no cost figure.",
             "The lifecycle metrics Goose does export (goose.session_starts, "
             "goose.session_tokens, ...) cannot substitute for the missing per-request signal: "
             "they are session-wide totals with no model or provider attached, not one figure "
             "per request.",
             "Traces are the one signal that matters here: leave OTEL_TRACES_EXPORTER "
             "enabled. The log and metric exporters are harmless but carry nothing billable.",
-            "Hooks are independent of the OTLP path and fully work -- verified "
+            "Hooks are independent of the OTLP path and fully work — verified "
             "against the real, published Goose binary in a container end-to-end test.",
         ],
     )

@@ -28,13 +28,13 @@ def build(context: SetupContext) -> AgentDescriptor:
         supported=False,
         reason=(
             "Amp's own documentation states that authentication, threads, telemetry and settings "
-            "all pass through to ampcode.com -- there is no customer-configurable OTLP endpoint or "
+            "all pass through to ampcode.com — there is no customer-configurable OTLP endpoint or "
             "config file to point at our own receiver."
         ),
         verify=Verify(endpoint=context.verify_url),
         notes=[
             "Amp has a real CLI with a headless mode (unlike Cline/Kilo Code), which would "
-            "otherwise make it a strong candidate for the same treatment as Codex or Gemini CLI -- "
+            "otherwise make it a strong candidate for the same treatment as Codex or Gemini CLI — "
             "the blocker here is purely that its telemetry destination is not configurable, not "
             "that it lacks a scriptable surface.",
             "Re-evaluate if Sourcegraph documents a self-hosted or OTLP-compatible telemetry "

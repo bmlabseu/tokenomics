@@ -15,7 +15,10 @@ defineProps<{ title?: string; subtitle?: string; flush?: boolean }>()
         <slot name="actions" />
       </div>
     </header>
-    <div :class="flush ? '' : 'p-4'">
+    <!-- Scrolls sideways rather than clipping: the panel itself hides overflow
+         for its rounded corners, so a table wider than the panel used to lose
+         its last columns with no way to reach them. -->
+    <div class="overflow-x-auto" :class="flush ? '' : 'p-4'">
       <slot />
     </div>
   </section>

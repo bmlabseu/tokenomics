@@ -305,7 +305,7 @@ function removeDomainRow(domain: VerifiedDomain) {
 
       <AppPanel
         title="Verified domains"
-        subtitle="Widens what the local-part rung may infer. Adding a domain does not verify it -- verification is a separate, deliberate step."
+        subtitle="Widens what the local-part rung may infer. Adding a domain does not verify it — verification is a separate, deliberate step."
       >
         <StateBlock
           :status="domainsQuery.status.value"

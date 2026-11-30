@@ -36,10 +36,10 @@ def build(context: SetupContext) -> AgentDescriptor:
         notes=[
             "Unlike every other descriptor in this package, this one was not verified against "
             "either a real binary or even a documentation page describing Kilo Code's own "
-            "telemetry -- see onboarding/agents/cline.py for what is confirmed on the parent "
+            "telemetry — see onboarding/agents/cline.py for what is confirmed on the parent "
             "project, which this note inherits rather than restates.",
             "Re-evaluate once Kilo Code publishes its own telemetry documentation, or file an "
-            "upstream issue asking directly -- guessing at a fork's divergence from its parent is "
+            "upstream issue asking directly — guessing at a fork's divergence from its parent is "
             "exactly the kind of assumption this repository's other agent integrations were built "
             "to avoid (see docs/adding-an-agent.md).",
         ],

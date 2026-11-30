@@ -19,6 +19,9 @@ export default defineConfig({
     proxy: {
       '/api': { target: API_TARGET, changeOrigin: false },
       '/accounts': { target: API_TARGET, changeOrigin: false },
+      // Django serves /static (demo avatars, admin assets); nginx proxies it in
+      // the stack, so the dev server has to as well or every image 404s to HTML.
+      '/static': { target: API_TARGET, changeOrigin: false },
     },
   },
   build: {

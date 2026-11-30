@@ -72,10 +72,10 @@ def build(context: SetupContext) -> AgentDescriptor:
                     "(opt-in) JetBrains IDE stores directly, and posts the same shape this page's "
                     "managed route does. Turning on the two VS Code OTel-exporter settings above "
                     "(`github.copilot.chat.otel.enabled` and `...otlpEndpoint`) also populates "
-                    "agent-traces.db, which the reader prefers -- full input/output/cache token "
+                    "agent-traces.db, which the reader prefers — full input/output/cache token "
                     "counts, not just output. If this machine's OTLP export is already configured "
                     "-- the managed-settings block above, the shell snippet, or these two VS Code "
-                    "settings -- the reader detects that on its own and stands every Copilot "
+                    "settings — the reader detects that on its own and stands every Copilot "
                     "source down rather than double-counting the same request under two ids; "
                     "`--copilot-anyway` overrides it for diagnostics only."
                 ),
@@ -142,7 +142,7 @@ def build(context: SetupContext) -> AgentDescriptor:
             "report endpoints are 1-day or 28-day rollups with no cost field, which is why "
             "client-side OTLP is the better source for anything per-session.",
             "The local reader is the only path that covers JetBrains IDEs (IntelliJ, PyCharm, "
-            "...) -- GitHub does not support enterprise-managed OTel export there. JetBrains "
+            "...) — GitHub does not support enterprise-managed OTel export there. JetBrains "
             "rows carry no token counts at all; the reader estimates output tokens from the "
             "reply's character count and marks the row estimated, never uploading the reply "
             "text itself.",

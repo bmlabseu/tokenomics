@@ -4,7 +4,9 @@
  * and onboarding is exactly where that would strand someone. */
 import { ref } from 'vue'
 
-const props = defineProps<{ text: string; label?: string }>()
+// `ariaLabel` names what is copied for a screen reader when the visible label
+// stays a short "Copy" beside a titled block.
+const props = defineProps<{ text: string; label?: string; ariaLabel?: string }>()
 
 const copied = ref(false)
 const failed = ref(false)
@@ -39,7 +41,12 @@ async function copy() {
 </script>
 
 <template>
-  <button type="button" class="copy" :aria-label="label ?? 'Copy to clipboard'" @click="copy">
+  <button
+    type="button"
+    class="copy"
+    :aria-label="ariaLabel ?? label ?? 'Copy to clipboard'"
+    @click="copy"
+  >
     <span v-if="copied">Copied</span>
     <span v-else-if="failed">Select and copy</span>
     <span v-else>{{ label ?? 'Copy' }}</span>

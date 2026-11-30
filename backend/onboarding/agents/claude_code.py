@@ -170,7 +170,7 @@ def build(context: SetupContext) -> AgentDescriptor:
             "as part of the rollout rather than an optional check.",
             "The quota probe (agent/readers/quota_probe.py) calls an undocumented Anthropic "
             "usage endpoint with the same OAuth credential Claude Code itself already has on "
-            "disk -- there is no public API for '5-hour cap remaining'. It reads that "
+            "disk — there is no public API for '5-hour cap remaining'. It reads that "
             "credential, never writes or refreshes it, and uploads only used/limit/reset "
             "numbers, never the token. Anthropic can change or remove this endpoint without "
             "notice; `--status` reports `unreachable`/`unauthorized`/`shape-changed` rather "

@@ -13,7 +13,7 @@ defineProps<{ snippet: Snippet }>()
     <figcaption>
       <span class="text-sm text-muted">{{ snippet.label }}</span>
       <span class="lang">{{ snippet.language }}</span>
-      <CopyButton class="ml-auto" :text="snippet.content" :label="`Copy ${snippet.label}`" />
+      <CopyButton class="ml-auto" :text="snippet.content" :aria-label="`Copy ${snippet.label}`" />
     </figcaption>
     <pre><code>{{ snippet.content }}</code></pre>
   </figure>

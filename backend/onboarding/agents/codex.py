@@ -105,7 +105,7 @@ def build(context: SetupContext) -> AgentDescriptor:
             "base URL. Setting `exporter` alone gives you logs and nothing else.",
             "`metrics_exporter` defaults to `statsig`, which is an OpenAI-hosted endpoint. Leaving "
             "it unset means your metrics go to OpenAI and not to us.",
-            "Codex emits token counts -- input, output, cached, cache-write and reasoning -- but "
+            "Codex emits token counts — input, output, cached, cache-write and reasoning — but "
             "no cost. We derive cost from our own dated pricing table, which is what we do for "
             "every agent anyway.",
             "A `codex.turn_cost` event exists, but only from `codex app-server` with API-key auth "
@@ -113,11 +113,11 @@ def build(context: SetupContext) -> AgentDescriptor:
             "not plan around it.",
             "`log_user_prompt` stays false. Prompt content is not something we want to hold.",
             "`codex.tool_result` carries the full shell command and its stdout in its own "
-            "`arguments`/`output` attributes, independently of log_user_prompt -- confirmed "
+            "`arguments`/`output` attributes, independently of log_user_prompt — confirmed "
             "against the real, published CLI. `otlp/dialects/codex.py` allowlists Codex's "
             "attributes explicitly rather than relying on the generic denylist every other "
             "native-shape vendor uses, precisely because those two keys exist.",
-            "Codex's OTLP `LogRecord.event_name` field is not an event name on this CLI -- it is "
+            "Codex's OTLP `LogRecord.event_name` field is not an event name on this CLI — it is "
             "a Rust source location from the tracing-crate bridge. The real name lives in an "
             "`event.name` attribute instead, which is why Codex needs a dialect at all despite "
             "otherwise speaking flat, native-shaped attributes.",
@@ -125,7 +125,7 @@ def build(context: SetupContext) -> AgentDescriptor:
             "stops arriving, that is the likely cause, and the verify check below will show it.",
             "On the pinned CLI release, `codex exec`'s own sandbox (even with "
             "--dangerously-bypass-hook-trust) gives hooks no writable view of the host "
-            "filesystem, so this hook's spool-and-upload does not run yet -- see the BLOCKED "
+            "filesystem, so this hook's spool-and-upload does not run yet — see the BLOCKED "
             "note in backend/tests/agent_e2e/test_codex_container.py. Wire it anyway: the "
             "doctor check still confirms hooks.json itself is correctly in place, and "
             "attribution starts working with no further onboarding change the moment a future "

@@ -93,8 +93,8 @@ def build(context: SetupContext) -> AgentDescriptor:
                 label="Environment only",
                 language="bash",
                 content=(
-                    "# DSH_TELEMETRY_OTLP_URL cannot carry an Authorization header -- headers are "
-                    "only settable from the config file -- and this route does not load the "
+                    "# DSH_TELEMETRY_OTLP_URL cannot carry an Authorization header — headers are "
+                    "only settable from the config file — and this route does not load the "
                     f"redaction plugin, so it only works against an unauthenticated collector "
                     "inside your network.\n"
                     "export DSH_TELEMETRY_MODE=FULL\n"
@@ -110,11 +110,11 @@ def build(context: SetupContext) -> AgentDescriptor:
             endpoint=context.verify_url,
         ),
         notes=[
-            "DSH_TELEMETRY_DISABLED must stay unset. dsh treats any value -- including '0' or "
-            "'false' -- as an opt-out, and that env var beats every config file.",
+            "DSH_TELEMETRY_DISABLED must stay unset. dsh treats any value — including '0' or "
+            "'false' — as an opt-out, and that env var beats every config file.",
             "The home patch at ~/.dsh/cordis.patch.yml applies after every profile's own patch, "
             "so a profile cannot silently re-enable full-body export underneath it.",
-            "dsh exports the complete session event body by default -- assistant text, tool "
+            "dsh exports the complete session event body by default — assistant text, tool "
             "arguments, tool output. The Tokenomics plugin reduces every record to token "
             "counts and "
             "tool names before it leaves this machine, and the backend strips again at the "

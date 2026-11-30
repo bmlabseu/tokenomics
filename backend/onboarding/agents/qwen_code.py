@@ -99,14 +99,14 @@ def build(context: SetupContext) -> AgentDescriptor:
             endpoint=context.verify_url,
         ),
         notes=[
-            "This descriptor is not yet verified against the real, published binary -- see "
+            "This descriptor is not yet verified against the real, published binary — see "
             "otlp/dialects/qwen_code.py for exactly what is confirmed from Qwen Code's own docs "
             "versus assumed from its Gemini CLI ancestry. Run a container e2e test against the "
             "real @qwen-code/qwen-code CLI before trusting this for a real customer's bill.",
-            "Event names are prefixed qwen-code. (a hyphen) -- otlp/dialects/qwen_code.py handles "
+            "Event names are prefixed qwen-code. (a hyphen) — otlp/dialects/qwen_code.py handles "
             "the rename onto our internal qwen_code tool key.",
             "Qwen Code defaults to Alibaba's own Qwen models via DashScope, not a Google "
-            "account -- the non-interactive auth story here is unconfirmed and may need "
+            "account — the non-interactive auth story here is unconfirmed and may need "
             "different settings keys entirely from Gemini CLI's security.auth.selectedType.",
             "Prompt and response content stay off wherever Qwen Code offers the same "
             "logPrompts-style switch Gemini CLI does; the receiver strips known content-shaped "

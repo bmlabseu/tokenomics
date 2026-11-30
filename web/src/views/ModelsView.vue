@@ -127,7 +127,7 @@ const rows = computed(() => compareBy(namedRows.value, read, direction.value))
     <PageHeader
       title="Models"
       :org="name"
-      subtitle="Spend and behaviour compared across every model this tenant ran in the window -- model grain only."
+      subtitle="Spend and behaviour compared across every model this tenant ran in the window — model grain only."
     />
 
     <div class="p-6">

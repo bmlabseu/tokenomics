@@ -172,9 +172,7 @@ function prUrl(repoKey: string, number: number): string | null {
                       class="ml-2 text-xs link"
                       >{{ row.title }}</RouterLink
                     >
-                    <span v-if="row.branch" class="ml-2 text-xs text-faint">{{
-                      row.branch
-                    }}</span>
+                    <span v-if="row.branch" class="branch">{{ row.branch }}</span>
                   </td>
                   <td class="td text-muted">{{ shortRepo(row.repo_key) }}</td>
                   <td class="td">
@@ -304,9 +302,18 @@ function prUrl(repoKey: string, number: number): string | null {
   background: rgb(var(--surface-inset-rgb) / 0.7);
 }
 
+/* Under the title rather than beside it: inline, the branch made the first
+ * column wide enough to push the last one out of a 1280px window. */
+.branch {
+  display: block;
+  margin-top: 1px;
+  color: var(--ink-faint);
+  font-size: var(--fs-xs);
+}
+
 .td {
   height: var(--row-h);
-  padding: 0 10px;
+  padding: 6px 10px;
   border-bottom: 1px solid rgb(var(--line-rgb) / 0.55);
   font-size: var(--fs-base);
   white-space: nowrap;

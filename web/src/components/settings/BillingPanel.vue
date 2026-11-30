@@ -29,7 +29,7 @@ const STATUS_LABEL: Record<string, string> = {
   <StateBlock :status="query.status.value" :error="query.error.value">
     <div v-if="billing" class="flex flex-col gap-4">
       <div v-if="!billing.plan" class="cloud-note">
-        <span>No subscription on this tenant -- ingest and read access are unrestricted.</span>
+        <span>No subscription on this tenant — ingest and read access are unrestricted.</span>
       </div>
 
       <template v-else>
