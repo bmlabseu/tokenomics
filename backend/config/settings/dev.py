@@ -6,9 +6,17 @@ from .base import env
 DEBUG = True
 ALLOWED_HOSTS = ["*"]
 
+# :8080 is where `make stack` serves the SPA through nginx. Without it every
+# POST from the dockerised dashboard fails CSRF origin checking.
 CSRF_TRUSTED_ORIGINS = env(
     "CSRF_TRUSTED_ORIGINS",
-    default=["http://localhost:5173", "http://localhost:8000", "http://127.0.0.1:8000"],
+    default=[
+        "http://localhost:5173",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
+    ],
 )
 
 # The Vite dev server runs on a different port, so the session cookie needs

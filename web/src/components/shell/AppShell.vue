@@ -23,7 +23,7 @@ import {
   Users,
   UsersRound,
 } from '@lucide/vue'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { useSessionStore } from '@/stores/session'
@@ -100,9 +100,21 @@ const linkQuery = computed(() => (currentOrg.value ? { org: currentOrg.value } :
 const email = computed(() => session.me?.user.email ?? '')
 const themeEntry = computed(() => THEME[theme.choice])
 
+const switchError = ref('')
+
 async function switchOrg(event: Event) {
-  const slug = (event.target as HTMLSelectElement).value
-  await session.switchTenant(slug)
+  const select = event.target as HTMLSelectElement
+  const slug = select.value
+  switchError.value = ''
+  try {
+    await session.switchTenant(slug)
+  } catch (error) {
+    // The select already shows the new org; put it back so the rail never
+    // names an organisation the page is not showing.
+    select.value = currentOrg.value
+    switchError.value = error instanceof Error ? error.message : 'Could not switch organisation'
+    return
+  }
   await router.replace({ query: { ...route.query, org: slug } })
 }
 
@@ -138,6 +150,7 @@ async function signOut() {
           </select>
         </template>
       </div>
+      <p v-if="switchError" class="switch-error" role="alert">{{ switchError }}</p>
 
       <nav class="mt-3 flex flex-col">
         <template v-for="section in visibleSections" :key="section.label">
@@ -235,6 +248,11 @@ async function signOut() {
   color: var(--accent-ink);
   font-size: var(--fs-sm);
   font-weight: 600;
+}
+.switch-error {
+  margin: 4px 8px 0;
+  color: var(--critical);
+  font-size: var(--fs-xs);
 }
 .org-select {
   position: absolute;
