@@ -537,6 +537,150 @@ a {
   font-weight: 500;
 }
 
+/* ── Principles strip ────────────────────────────────────────────────────── */
+/* Three short claims under the hero, each under a line drawing. The drawings
+   are pencil-weight on purpose: they set a mood and must never compete with
+   the product frame directly above them. */
+.strip {
+  border-top: 1px solid var(--line);
+  padding-block: clamp(3.25rem, 7vw, 5rem);
+}
+
+.strip__grid {
+  display: grid;
+  gap: 3rem;
+}
+
+.feat h3 {
+  font-size: 1.14rem;
+  font-weight: 500;
+}
+
+.feat p {
+  margin-top: 0.55rem;
+  max-width: 40ch;
+  font-size: 0.95rem;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+@media (min-width: 860px) {
+  .strip__grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+  }
+  .feat {
+    padding-inline: clamp(1.5rem, 3vw, 2.4rem);
+  }
+  .feat:first-child {
+    padding-left: 0;
+  }
+  .feat:last-child {
+    padding-right: 0;
+  }
+  .feat + .feat {
+    border-left: 1px solid var(--line);
+  }
+}
+
+/* Isometric line art. Faces are opaque tints of the stroke colour rather than
+   transparent fills, so a box in front genuinely hides the one behind it. */
+.sk {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 172px;
+  margin: 0 auto 2rem;
+  overflow: visible;
+  color: var(--ink-3);
+}
+
+.sk path,
+.sk circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.sk .sk-t {
+  fill: color-mix(in srgb, currentColor 14%, var(--paper));
+}
+
+.sk .sk-l {
+  fill: color-mix(in srgb, currentColor 7%, var(--paper));
+}
+
+.sk .sk-r {
+  fill: color-mix(in srgb, currentColor 3%, var(--paper));
+  stroke-opacity: 0.8;
+}
+
+.sk .sk-bar {
+  stroke-opacity: 0.75;
+}
+
+.sk .sk-dot {
+  fill: currentColor;
+  stroke: none;
+  opacity: 0.7;
+}
+
+/* Dashes are in user units, so guides carry no pathLength (it would rescale
+   the dash pattern too) and fade in instead of drawing. */
+.sk .sk-guide {
+  stroke-opacity: 0.75;
+  stroke-dasharray: 3 3.5;
+}
+
+.sk .sk-caret {
+  stroke: var(--acc);
+  stroke-width: 1.6;
+  stroke-opacity: 1;
+}
+
+.sk-float {
+  animation: sk-bob 7s ease-in-out infinite;
+}
+
+.sk-float--2 {
+  animation-delay: -2.3s;
+}
+
+.sk-float--3 {
+  animation-delay: -4.6s;
+}
+
+.sk .sk-flow {
+  animation: sk-flow 1.8s linear infinite;
+}
+
+.sk .sk-caret {
+  animation: sk-blink 1.1s steps(1) infinite;
+}
+
+@keyframes sk-bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+/* Two dash periods per cycle, so the loop is seamless; negative runs the
+   dashes along the path, from each agent into the ledger. */
+@keyframes sk-flow {
+  to {
+    stroke-dashoffset: -13;
+  }
+}
+
+@keyframes sk-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
 /* ── Bands ───────────────────────────────────────────────────────────────── */
 .band {
   padding-block: clamp(3.75rem, 8vw, 6.25rem);
@@ -1306,6 +1450,10 @@ a {
   .meterline {
     grid-template-columns: 1.15fr auto auto;
   }
+  /* Only on one row: on a phone the mono line is wider than the card. */
+  .meter__terms {
+    white-space: nowrap;
+  }
 }
 
 .meterline h3 {
@@ -1342,7 +1490,6 @@ a {
   font-size: 0.74rem;
   line-height: 1.9;
   color: var(--acc-ink);
-  white-space: nowrap;
 }
 
 .meter__terms b {
@@ -1409,8 +1556,78 @@ a {
   color: var(--ink-3);
 }
 
+/* ── Scroll reveals ──────────────────────────────────────────────────────── */
+/* Hidden states live only under `.js-reveal`, which hero.js sets when it is
+   about to observe them (and not under reduced motion), so a page without
+   JavaScript renders everything in place and fully drawn. Transitions sit on
+   the `.is-in` side only: hiding has to be instant, or content already on
+   screen when the script runs would visibly fade out before fading back in. */
+.js-reveal [data-reveal]:not(.is-in) {
+  opacity: 0;
+  transform: translateY(22px);
+  filter: blur(6px);
+}
+
+.js-reveal [data-reveal].is-in {
+  transition:
+    opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
+    filter 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: calc(var(--i, 0) * 120ms);
+}
+
+.js-reveal .sk :is(.sk-t, .sk-l, .sk-r, .sk-bar) {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  fill-opacity: 0;
+}
+
+.js-reveal .sk :is(.sk-guide, .sk-dot) {
+  opacity: 0;
+}
+
+.is-in .sk :is(.sk-t, .sk-l, .sk-r, .sk-bar) {
+  stroke-dashoffset: 0;
+  fill-opacity: 1;
+  transition:
+    stroke-dashoffset 1.4s cubic-bezier(0.32, 0.72, 0.24, 1),
+    fill-opacity 0.8s ease;
+  transition-delay:
+    calc(var(--i, 0) * 120ms + 200ms),
+    calc(var(--i, 0) * 120ms + 800ms);
+}
+
+.is-in .sk :is(.sk-guide, .sk-dot) {
+  opacity: 1;
+  transition: opacity 0.6s ease calc(var(--i, 0) * 120ms + 700ms);
+}
+
+.is-in .sk .sk-dot {
+  opacity: 0.7;
+}
+
 /* ── Motion and small screens ────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
+  .js-reveal [data-reveal]:not(.is-in) {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  .js-reveal .sk :is(.sk-t, .sk-l, .sk-r, .sk-bar) {
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+  }
+  .js-reveal .sk .sk-guide {
+    opacity: 1;
+  }
+  .js-reveal .sk .sk-dot {
+    opacity: 0.7;
+  }
+  .sk-float,
+  .sk .sk-flow,
+  .sk .sk-caret {
+    animation: none;
+  }
   html {
     scroll-behavior: auto;
   }

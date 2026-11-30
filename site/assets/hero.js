@@ -21,11 +21,17 @@
     window.addEventListener('scroll', onScroll, { passive: true })
   }
 
-  /* Reveal: bars and counters run once, when the block first comes into view.
-     Animating on load means the whole thing has finished before anyone has
-     scrolled to it, which is the same as not animating at all. */
+  /* Reveal: sections fade in, drawings draw, bars and counters run, each once,
+     when the block first comes into view. Animating on load means the whole
+     thing has finished before anyone has scrolled to it, which is the same as
+     not animating at all. The hidden states in CSS only apply under
+     `.js-reveal`, set here, so without this script nothing is ever hidden. */
   var blocks = document.querySelectorAll('[data-reveal]')
   if (blocks.length) {
+    if (!reduced.matches && 'IntersectionObserver' in window) {
+      document.documentElement.classList.add('js-reveal')
+    }
+
     var counters = function (root) {
       root.querySelectorAll('[data-count]').forEach(function (el) {
         var target = parseFloat(el.getAttribute('data-count'))
@@ -61,7 +67,9 @@
             io.unobserve(e.target)
           })
         },
-        { threshold: 0.25 },
+        /* An edge trigger rather than a visibility ratio: a block more than
+           four viewports tall would never reach 25% and never reveal. */
+        { rootMargin: '0px 0px -12% 0px' },
       )
       blocks.forEach(function (b) {
         io.observe(b)
