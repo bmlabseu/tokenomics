@@ -81,26 +81,26 @@ sentry = [
     "sentry-sdk[django,celery]>=2.20",
 ]
 dev = [
-    "pytest>=9.1.1",
+    "pytest>=9.2.0",
     "pytest-django>=4.14",
     "pytest-cov>=7.1",
-    "pytest-asyncio>=1.4",
+    "pytest-asyncio>=1.5.0",
     "factory-boy>=3.3.3",
     # Mocking ClickHouse gives false confidence about FINAL, ASOF joins and
     # AggregateFunction states -- which is exactly where the bugs are.
     #
     # Capped below 4.14 for the same reason redis is: from 4.14 the redis extra
     # requires redis>=7, which kombu forbids. The two bounds move together.
-    "testcontainers[clickhouse,postgres,redis]>=4.9,<4.14",
-    "ruff>=0.16.4",
-    "mypy>=2.3.1",
+    "testcontainers[clickhouse,postgres,redis]>=4.15.0,<4.16",
+    "ruff>=0.17.6",
+    "mypy>=2.4.1",
     # CI's dependency-audit job: known-CVE scanning against this project's
     # resolved dependency set, non-blocking (continue-on-error) for its first
     # release per that job's own comment.
     "pip-audit>=2.9.0",
     "django-stubs[compatible-mypy]>=6.1.0",
     "djangorestframework-stubs>=3.18.0",
-    "types-protobuf>=7.35.1.20260822",
+    "types-protobuf>=7.35.1.20261122",
 ]
 
 [tool.ruff]
